@@ -1603,7 +1603,7 @@ function openPinChange(){
 }
 // ---------- Notifications open the right screen ----------
 // Auto-update: when the app comes back on screen, check if a newer version is out and reload into it (never while something is open).
-var BUILD='202612010148',lastUpd=0;
+var BUILD='202612010155',lastUpd=0;
 function checkUpdate(force){if(!force&&Date.now()-lastUpd<120000)return;lastUpd=Date.now();
   fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
     if(!v||!v.v||v.v===BUILD)return;
@@ -3721,11 +3721,12 @@ function bpReady(){if(BP_READY)return BP_READY;function b2a(b){var s=atob(b),u=n
 function bpSmall(src){var w=src.videoWidth||src.naturalWidth||src.width,h=src.videoHeight||src.naturalHeight||src.height;if(!w||!h)return '';var k=Math.min(1,640/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
   try{c.getContext('2d').drawImage(src,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.8);}catch(e){return '';}}
 function bpAiBtn(t,getSrc,title,redraw,reopen){var b=el('button',{class:'cbtn bpai',type:'button',onclick:function(){go(false);}},'✨ '+T('AI title'));
-  function go(auto){if(S.bpAiNo&&auto)return;var src=getSrc();if(!src){if(!auto)toast(T('Wait until it is loaded'));return;}var img=bpSmall(src);if(!img)return;
+  function go(auto){if(S.bpAiNo&&auto)return;var src=getSrc();if(!src){if(!auto)toast(T('Wait until it is loaded'));return;}var img=bpSmall(src);if(!img){if(!auto)toast('❗ '+T('AI title did not work, try again')+' (picture)',8000);return;}
     b.disabled=true;b.textContent='✨ '+T('Thinking…');var before=title.value;
     call('bpAiTitle',{img:img.split(',')[1],job:bpStartTitle(t).replace(/ IN PROGRESS$/,'')}).then(function(r){b.disabled=false;b.textContent='✨ '+T('AI title');
       if(r&&r.nokey){S.bpAiNo=true;if(!auto)bpAiKeySheet(function(){S.bpAiNo=false;reopen();});return;}
-      if(r&&r.err){if(!auto)toast('❗ '+(r.err==='NO_CREDIT'?T('The Claude credit ran out – add more on console.anthropic.com'):r.err==='BAD_KEY'?T('The Claude key does not work'):T('AI title did not work, try again')));return;}
+      if(r&&r.err){if(!auto)toast('❗ '+(r.err==='NO_CREDIT'?T('The Claude credit ran out – add more on console.anthropic.com'):r.err==='BAD_KEY'?T('The Claude key does not work'):T('AI title did not work, try again')+' ('+r.err+')'),8000);return;}
+      if(!r||!r.title){if(!auto)toast('❗ '+T('AI title did not work, try again')+' (no title)',8000);return;}
       if(r&&r.title&&title.value===before){title.value=r.title;redraw();}}).catch(function(e){b.disabled=false;b.textContent='✨ '+T('AI title');if(!auto)toast('❗ '+errText(e));});}
   b._go=go;return b;}
 function bpAiKeySheet(done){var k=el('input',{class:'in',placeholder:'sk-ant-…',autocomplete:'off',autocapitalize:'off',spellcheck:'false'}),sv;

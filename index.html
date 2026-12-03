@@ -263,7 +263,7 @@ function callRaw(action,payload,as){
   if(S.viewAs){if(!READS[action]&&action!=='chatSeen')return Promise.reject(new Error('VIEW_ONLY'));if(action==='chatSeen')return Promise.resolve({});payload.by='Yossi';payload.pin=S.pin;if(action==='list')payload.viewAs=S.viewAs;}
   else{payload.by=as||S.me;payload.pin=payload.pin||S.pin;}if(!READS[action]&&!payload.rid)payload.rid=rid();payload.dv=DEV_ID;if(action==='list'&&!S.viewAs)payload.lang=LANG==='es'?'es':'en'; // titles in the worker's language right from log-in
   if(action==='list'&&!S.viewAs&&S.me&&!as&&payload.by===S.me){try{payload.use=useNow();}catch(e){}payload.lang=LANG==='es'?'es':'en';}
-  var ctl=window.AbortController?new AbortController():null,limit=/^(photoAdd|videoChunk|videoStart|videoGet|photoGet|voiceAdd|bpAiCut|bpAiTitle)$/.test(action)?120000:30000;
+  var ctl=window.AbortController?new AbortController():null,limit=/^(bpAiCut|bpAiTitle)$/.test(action)?330000:/^(photoAdd|videoChunk|videoStart|videoGet|photoGet|voiceAdd)$/.test(action)?120000:30000;
   var timer=ctl?setTimeout(function(){ctl.abort();},limit):0;
   return fetch(API,{method:'POST',credentials:'omit',redirect:'follow',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:action,payload:payload}),signal:ctl?ctl.signal:undefined})
     .then(function(r){clearTimeout(timer);if(!r.ok&&r.status>=500)throw new Error('NO_SIGNAL');return r.json().catch(function(){throw new Error('NO_SIGNAL');});},function(e){clearTimeout(timer);throw new Error(e&&e.name==='AbortError'?'TIMEOUT':'NO_SIGNAL');}).then(function(j){if(!j.ok){if(action!=='logError'&&!/^(BAD_PIN|NOT_ALLOWED|PIN_TAKEN|LOCKED|PIN_IS_PHONE|BAD_NEW_PIN)$/.test(j.error||''))logErr('Server error on '+action+': '+j.error,'');throw new Error(j.error||'Error');}if(action==='list'&&j.data&&typeof j.data==='object')j.data.__va=payload.viewAs||null;return j.data;});
@@ -1622,7 +1622,7 @@ function openPinChange(){
 }
 // ---------- Notifications open the right screen ----------
 // Auto-update: when the app comes back on screen, check if a newer version is out and reload into it (never while something is open).
-var BUILD='202612031729',lastUpd=0;
+var BUILD='202612031745',lastUpd=0;
 function checkUpdate(force){if(!force&&Date.now()-lastUpd<120000)return;lastUpd=Date.now();
   fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
     if(!v||!v.v||v.v===BUILD)return;

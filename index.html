@@ -1905,7 +1905,7 @@ function openPinChange(){
 }
 // ---------- Notifications open the right screen ----------
 // Auto-update: when the app comes back on screen, check if a newer version is out and reload into it (never while something is open).
-var BUILD='202612052118',lastUpd=0;
+var BUILD='202612052121',lastUpd=0;
 function checkUpdate(force){if(!force&&Date.now()-lastUpd<120000)return;lastUpd=Date.now();
   fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
     if(!v||!v.v||v.v===BUILD)return;
@@ -5056,6 +5056,7 @@ try{if(sessionStorage.getItem('sam_pp')){sessionStorage.removeItem('sam_pp');set
 var SAVE_GEN=0;
 function save(action,payload,after){SAVE_GEN++;var tmps=[];
   var now=new Date().toISOString();
+  if(action==='update'&&payload.due!==undefined&&isOffice()){var me0=S.tasks.filter(function(x){return x.id===payload.id;})[0];if(me0&&me0.group&&!/^sch-/.test(me0.group)&&PEOPLE.indexOf(me0.owner)>=0){var od=me0.due;S.tasks.forEach(function(sb){if(sb.id!==me0.id&&sb.group===me0.group&&PEOPLE.indexOf(sb.owner)>=0&&sb.status!=='done'&&String(sb.due||'')===String(od||''))sb.due=payload.due;});}} // a shared office task moves for everyone at once (on screen too)
   if(action==='update')S.tasks.forEach(function(x){if(x.id===payload.id){for(var k in payload)if(k!=='id')x[k]=k==='urgent'?(payload[k]?'1':''):payload[k];x.updatedBy=S.me;x.updatedAt=now;}});
   else if(action==='delete')S.tasks=S.tasks.filter(function(x){return x.id!==payload.id;});
   else if(action==='add')(payload.owners||[]).forEach(function(o,i){var tid='tmp'+Date.now()+i;tmps.push({id:tid,owner:o});S.tasks.push({id:tid,owner:o,title:payload.title,note:payload.note,due:payload.due,time:payload.time,address:payload.address,urgent:payload.urgent?'1':'',job:payload.job||'',status:'todo',createdBy:S.me,createdAt:now,updatedBy:S.me,updatedAt:now,photos:''});});

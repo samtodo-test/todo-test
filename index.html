@@ -1532,7 +1532,7 @@ function lgTry(who,p,fail){
     var bq=bioGet(),tokOk=/^s:/.test(String(p||''))&&bq&&bq.pin===p&&prev&&bq.me===prev.me; /* fingerprint (a sign-in pass): open right away from the saved screen, then check with the server */
     if(prev&&(prev.pick===who||prev.me===who)&&(prev.h===pinHash(prev.pick,p)||tokOk)&&prev.data){var dd=JSON.parse(prev.data);
       if(dd&&dd.me&&dd.me.key===prev.me){S.pin=p;S.quickIn=prev.me;try{if(prev.jall){S.jall=JSON.parse(prev.jall);localStorage.setItem('sam_jall',prev.jall);}if(prev.snow){S.sn=JSON.parse(prev.snow);localStorage.setItem('sam_snow',prev.snow);}if(prev.maint){MAINT=JSON.parse(prev.maint);localStorage.setItem('sam_maint',prev.maint);}if(prev.otw){OTW=JSON.parse(prev.otw);localStorage.setItem('sam_otw',prev.otw);}}catch(e1){}
-        store('sam_pin',p);dd.__cached=1;apply(dd);S.pick=null;S.lgPin='';S.lgOther=false;S.loginMsg='';S.tab=isOffice()?S.me:'Yossi';S.loaded=true;S.err='';rememberPin();lgRemember();S.lgPh='';render();window.scrollTo(0,0);startPolling();refresh(true);runGo();if(notifState()==='granted')enablePush(false);setTimeout(bioOffer,1200);return;}}}catch(e0){}
+        store('sam_pin',p);dd.__cached=1;apply(dd);S.pick=null;S.lgPin='';S.lgOther=false;S.loginMsg='';S.tab=isOffice()?S.me:'Yossi';S.loaded=true;S.err='';rememberPin();try{if(!localStorage.getItem('sam_pinh')&&prev.h)localStorage.setItem('sam_pinh',JSON.stringify({pick:prev.pick,me:prev.me,h:prev.h}));}catch(e2){} /* keep the quick sign-in for the next time too */lgRemember();S.lgPh='';render();window.scrollTo(0,0);startPolling();refresh(true);runGo();if(notifState()==='granted')enablePush(false);setTimeout(bioOffer,1200);return;}}}catch(e0){}
   S.lgBusy=true;render();
   call('list',{pin:p},who).then(function(d){S.lgBusy=false;S.pin=p;apply(d);rememberPin(p);credSet(p,d);lgRemember();S.lgPh='';
     S.pick=null;S.lgPin='';S.lgOther=false;S.loginMsg='';S.tab=isOffice()?S.me:'Yossi';S.loaded=true;S.err='';render();window.scrollTo(0,0);runGo();startPolling();if(notifState()==='granted')enablePush(false);setTimeout(bioOffer,1200);})
@@ -1751,7 +1751,7 @@ function openPinChange(){
 }
 // ---------- Notifications open the right screen ----------
 // Auto-update: when the app comes back on screen, check if a newer version is out and reload into it (never while something is open).
-var BUILD='202612050558',lastUpd=0;
+var BUILD='202612050608',lastUpd=0;
 function checkUpdate(force){if(!force&&Date.now()-lastUpd<120000)return;lastUpd=Date.now();
   fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
     if(!v||!v.v||v.v===BUILD)return;

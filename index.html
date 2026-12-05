@@ -1274,8 +1274,7 @@ function ownerView(){if(!ownerView._pf||Date.now()-ownerView._pf>300000){ownerVi
     S.qbOn?t3('💵',T('Payments'),T('Owed'),function(){toast(T('Payments owed'));}):null, // shows once QuickBooks is connected
     t3('⏰',T('Reminders'),T('Vans · rent'),function(){openRems();}),
     t3('📊',T('Days per job'),T('Who worked'),function(){openJobDays();}),
-    isY?t3('⭐',T('Review link'),T('Google'),openReviewLink):null,
-    isY?t3('✨',T('AI learned'),S.askCost!=null?'$'+S.askCost.toFixed(2)+' '+T('month'):T('Sam Assistant'),openAskMem):null));
+    isY?t3('⭐',T('Review link'),T('Google'),openReviewLink):null));
   if(!isY)return wrap; // Rocky and Ashley: what they need, no app tools
   var herr=h&&(h.errors||h.pushFail);
   wrap.appendChild(el('h3',{class:'nhead',text:T('App')}));
@@ -1283,6 +1282,7 @@ function ownerView(){if(!ownerView._pf||Date.now()-ownerView._pf>300000){ownerVi
   wrap.appendChild(el('div',{class:'mgrid m3'},
     t3('✓',T('App health'),herr?h.errors+' '+T('errors'):T('All good'),openErrors,herr?h.errors:0,herr?'hot':''),
     t3('📱',T('Phones'),T('Sign-ins'),function(){maintLoad(openDevices);}),
+    t3('✨',T('AI learned'),S.askCost!=null?'$'+S.askCost.toFixed(2)+' '+T('month'):T('Sam Assistant'),openAskMem),
     t3('🔔',T('Notifications'),T('Log · test'),function(){openSheet([el('h2',{text:'🔔 '+T('Notifications')}),el('button',{class:'cbtn',onclick:function(){closeSheet(true,true);openNotifLog();}},T('Notifications sent')),el('button',{class:'cbtn',onclick:function(){closeSheet(true,true);openTestPush();}},T('Send a test notification')),el('button',{class:'ghost',onclick:closeSheet},T('Close'))]);}),
     t3('↩',T('Undo'),T('Changes'),openChanges),
     t3('💾',T('Backup'),T('Now'),openBackup),
@@ -1962,7 +1962,7 @@ function openPinChange(){
 }
 // ---------- Notifications open the right screen ----------
 // Auto-update: when the app comes back on screen, check if a newer version is out and reload into it (never while something is open).
-var BUILD='202612052217',lastUpd=0;
+var BUILD='202612052219',lastUpd=0;
 function checkUpdate(force){if(!force&&Date.now()-lastUpd<120000)return;lastUpd=Date.now();
   fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
     if(!v||!v.v||v.v===BUILD)return;

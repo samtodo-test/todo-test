@@ -1,8 +1,13 @@
+// Phone ↔ app (Yossi, Dec 6): a notification swiped away (or tapped) on the phone also closes its card in the app.
+function ncSave(n){var d=n.data||{},f=d.FCM_MSG||{},nt=f.notification||{},rec={t:n.title||nt.title||'',tag:n.tag||'',at:Date.now()};
+  return caches.open('sam-notif').then(function(c){return c.match('closed').then(function(r){return r?r.json():[];}).catch(function(){return [];}).then(function(a){a=(a||[]).filter(function(x){return Date.now()-x.at<3*864e5;});a.push(rec);a=a.slice(-80);return c.put('closed',new Response(JSON.stringify(a),{headers:{'content-type':'application/json'}}));});})
+    .then(function(){return self.clients.matchAll({type:'window',includeUncontrolled:true});}).then(function(l){l.forEach(function(c){c.postMessage({type:'nclosed',t:rec.t,tag:rec.tag});});}).catch(function(){});}
+self.addEventListener('notificationclose',function(e){e.waitUntil(ncSave(e.notification));});
 // Tapping a notification opens the app right on the thing it is about (registered before Firebase so it runs first).
 self.addEventListener('notificationclick',function(e){
   var d=e.notification.data||{},f=d.FCM_MSG||{},go=d.go||(f.data&&f.data.go)||'',gt=d.gt||(f.data&&f.data.gt)||'';
   if(!go){try{go=new URL((f.fcmOptions&&f.fcmOptions.link)||(f.notification&&f.notification.click_action)||'x:').searchParams.get('go')||'';}catch(x){}}
-  e.stopImmediatePropagation();e.notification.close();
+  e.stopImmediatePropagation();e.notification.close();e.waitUntil(ncSave(e.notification));
   var url='https://samtodo-test.github.io/todo-test/'+(go?'?go='+encodeURIComponent(go)+(gt?'&gt='+encodeURIComponent(gt):''):'');
   e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(function(list){
     for(var i=0;i<list.length;i++){if(list[i].url.indexOf('/todo-test/')>=0&&'focus' in list[i]){list[i].postMessage({type:'go',go:go,gt:gt});return list[i].focus();}}

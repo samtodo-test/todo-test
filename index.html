@@ -2398,7 +2398,7 @@ function openPinChange(){
 }
 // ---------- Notifications open the right screen ----------
 // Auto-update: when the app comes back on screen, check if a newer version is out and reload into it (never while something is open).
-var BUILD='202612061719',lastUpd=0;
+var BUILD='202612061737',lastUpd=0;
 function checkUpdate(force){if(!force&&Date.now()-lastUpd<120000)return;lastUpd=Date.now();
   fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
     if(!v||!v.v||v.v===BUILD)return;
@@ -5357,7 +5357,7 @@ function sendAttachments(atts,ids,loud,onDone){
 // Download a video / file from Drive: several pieces at the same time (much faster), kept for the rest of the session.
 var MEDIA_GET={},VID_ORDER=[];
 // Video frames for photo reports (Dec 2026, Yossi): the phone looks at 7 moments of a video and keeps the 3 best (sharp, not too dark or too bright), then sends them once
-var VFR_DONE=(function(){try{return JSON.parse(localStorage.getItem('sam_vfr')||'{}');}catch(e){return {};}})(),VFR_BUSY=0,VFR_Q=[];
+var VFR_DONE=(function(){try{return JSON.parse(localStorage.getItem('sam_vfr2')||'{}');}catch(e){return {};}})(),VFR_BUSY=0,VFR_Q=[];
 function vidFrames(src){return new Promise(function(ok,bad){var v=document.createElement('video'),url=typeof src==='string'?src:URL.createObjectURL(src),own=typeof src!=='string',cands=[],ts=[],k=0,done=false;
   function fin(r,e){if(done)return;done=true;clearTimeout(to);try{v.removeAttribute('src');v.load();}catch(x){}if(own)try{URL.revokeObjectURL(url);}catch(x){}e?bad(e):ok(r);}
   var to=setTimeout(function(){fin(null,new Error('TIMEOUT'));},60000);
@@ -5372,7 +5372,7 @@ function vidFrames(src){return new Promise(function(ok,bad){var v=document.creat
   v.src=url;});}
 function vidFramesSend(id,src){if(!id||VFR_DONE[id]||String(id).charAt(0)==='q')return;if(VFR_BUSY){if(VFR_Q.length<8&&!VFR_Q.some(function(q){return q[0]===id;}))VFR_Q.push([id,src]);return;}VFR_BUSY=1;
   function next(){VFR_BUSY=0;var q=VFR_Q.shift();if(q)setTimeout(function(){vidFramesSend(q[0],q[1]);},300);}
-  vidFrames(src).then(function(fr){return call('vframes',{video:id,frames:fr});}).then(function(){VFR_DONE[id]=1;try{localStorage.setItem('sam_vfr',JSON.stringify(VFR_DONE));}catch(e){}next();},function(e){if(/NOT_ALLOWED|BAD_VIDEO/.test(String(e&&e.message||e))){VFR_DONE[id]=1;}next();});}
+  vidFrames(src).then(function(fr){return call('vframes',{video:id,frames:fr});}).then(function(){VFR_DONE[id]=1;try{localStorage.setItem('sam_vfr2',JSON.stringify(VFR_DONE));}catch(e){}next();},function(e){if(/NOT_ALLOWED|BAD_VIDEO/.test(String(e&&e.message||e))){VFR_DONE[id]=1;}next();});}
 function vidKeep(id,url){S.vids[id]=url;if(!VFR_DONE[id]&&S.me&&isOffice()&&!S.viewAs)setTimeout(function(){if(S.vids[id]===url)vidFramesSend(id,url);},1200);setTimeout(function(){try{vtMarkAll();}catch(e){}},0);VID_ORDER.push(id);var guard=0;while(VID_ORDER.length>4&&guard++<20){var old=VID_ORDER.shift();var playing=[].some.call(document.querySelectorAll('video'),function(v){return v.src===S.vids[old];});if(playing){VID_ORDER.push(old);continue;}if(!(window.VURL&&VURL[old])&&!(window.VAU&&VAU[old]))try{URL.revokeObjectURL(S.vids[old]);}catch(e){}delete S.vids[old];}} // cheap phones: keep only the 3 newest videos in memory
 // Videos / voice notes / files stay saved on the phone (last 10), so they open at once the next time.
 var VCACHE=null;try{if(window.caches)VCACHE=caches.open('sam-media-v1');}catch(e){}

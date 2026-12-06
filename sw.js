@@ -14,7 +14,7 @@ importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-com
 firebase.initializeApp({apiKey:"AIzaSyC_2FSwxf4zIPNoT_VGQ5NpgG7-YZ0CiGU",authDomain:"sam-to-do.firebaseapp.com",projectId:"sam-to-do",storageBucket:"sam-to-do.firebasestorage.app",messagingSenderId:"853325320603",appId:"1:853325320603:web:053bfc903ff3ccb4f2513e"});
 firebase.messaging();
 self.addEventListener('install',function(){self.skipWaiting();});
-self.addEventListener('activate',function(e){e.waitUntil(self.clients.claim());});
+self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return /^sam-test-v/.test(k)&&k!==CACHE;}).map(function(k){return caches.delete(k);}));}).catch(function(){}).then(function(){return self.clients.claim();}));}); // old saved copies are removed when the cache name changes (the shared-PDF cache stays)
 // Keep the app on the phone so it opens right away: try the network, but if it is slow (bad signal) show the saved copy after 2 seconds.
 // The network answer still updates the saved copy, and the app reloads itself when a new version is out.
 var CACHE='sam-test-v1';
@@ -27,8 +27,8 @@ self.addEventListener('fetch',function(e){
   e.waitUntil(net.catch(function(){}));
   var saved=caches.match(key);
   e.respondWith(new Promise(function(done){var over=false;function give(x){if(!over&&x){over=true;done(x);}}
-    net.then(give,function(){saved.then(function(m){give(m);if(!over)caches.match('/todo-test/').then(function(m2){give(m2||Response.error());});});});
-    setTimeout(function(){saved.then(give);},nav?2000:4000);}));
+    net.then(function(res){if(res&&res.ok)give(res);else saved.then(function(m){give(m||res);});} /* a GitHub error page (404/500 while it updates) never replaces the working saved copy (one-pass review) */,function(){saved.then(function(m){give(m);if(!over)caches.match('/todo-test/').then(function(m2){give(m2||Response.error());});});});
+    setTimeout(function(){saved.then(give);},nav?400:4000);})); /* weak signal: the saved app opens after 0.4 s (was 2 s); the new one still loads in the background and the app reloads itself when a new version is out */
 });
 
 

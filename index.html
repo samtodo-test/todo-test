@@ -2573,7 +2573,7 @@ function openPinChange(){
 }
 // ---------- Notifications open the right screen ----------
 // Auto-update: when the app comes back on screen, check if a newer version is out and reload into it (never while something is open).
-var BUILD='202612072201',lastUpd=0;
+var BUILD='202612072207',lastUpd=0;
 function checkUpdate(force){if(!force&&Date.now()-lastUpd<120000)return;lastUpd=Date.now();
   fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
     if(!v||!v.v||v.v===BUILD)return;
@@ -6890,13 +6890,13 @@ function loadWeeks(c,ws,then){
 }
 /* Dec 7 (Yossi): Reports redone – one week at a time: 3 big numbers, a card for each Prospect crew AND the daily crew with a square per day, then Payroll and Last week */
 var REPWS='';
-function openReports(ws){
+function openReports(ws,refill){
   OTW_OPEN='';
   var crews=(S.steady&&S.steady.crews)||[];
   if(!crews.length&&!(S.crew||[]).length){openCrewSetup(null);return;}
   var t=today(),thisWk=weekStart(t);if(typeof ws!=='string'||!ws)ws=thisWk;REPWS=ws;var we=addDays(ws,6),cur=ws===thisWk,oldest=addDays(thisWk,-35);
   var key=ws+'|'+we,dw=OTW[key];
-  if(!dw&&isOffice()){call('otWeek',{from:ws,to:we}).then(function(d){OTW[key]=d;otwSave();var sh=document.querySelector('#scrim .rpsheet');if(sh&&REPWS===ws)openReports(ws);}).catch(function(){});}
+  if(!dw&&isOffice()&&!refill){call('otWeek',{from:ws,to:we}).then(function(d){OTW[key]=d;otwSave();var sh=document.querySelector('#scrim .rpsheet');if(sh&&REPWS===ws)openReports(ws,true);}).catch(function(){});} /* Dec 7: numbers arrive → fill the same page in place (no close/reopen – that could make Back leave the app) */
   var DN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
   function sq(d,txt,kind){return el('div',{class:'rpd'},el('span',{text:T(DN[new Date(d+'T12:00:00').getDay()])}),el('b',{class:'rpq '+kind,text:txt}));}
   var totDays=0,totOt=0,inToday=0;
@@ -6943,6 +6943,8 @@ function openReports(ws){
   kids.push(nlist(nrow('💵',T('Payroll'),cur?T('Next PDF Friday 5 PM'):'',function(){openPayroll();},0),
     nrow('📊',T('Last week'),T('Full report'),function(){call('weekNums',{}).then(function(r){openWeekReport(r);}).catch(function(e){toast('❗ '+errText(e));});},0)));
   kids.push(el('button',{class:'ghost',onclick:closeSheet},T('Close')));
+  var cur0=document.querySelector('#scrim .rpsheet');
+  if(refill){if(!cur0)return;var y=cur0.scrollTop;cur0.innerHTML='';kids.forEach(function(k){if(k)cur0.appendChild(k);});sheetHead(cur0);cur0.scrollTop=y;return;}
   openSheet(kids);var sh=document.querySelector('#scrim .sheet');if(sh)sh.classList.add('rpsheet');
 }
 function openCrewWeek(crewId,ws){

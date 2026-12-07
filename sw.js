@@ -1,3 +1,11 @@
+var SCOPE=self.registration.scope,SP=new URL(SCOPE).pathname; // e.g. https://…github.io/todo-test/ and /todo-test/ (review #180)
+// No signal the very first time and nothing saved yet: a small page that says so, instead of a blank screen (review #176)
+function offlinePage(){return new Response('<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SAM Works</title></head>'+
+  '<body style="margin:0;font-family:system-ui,sans-serif;background:#e6f6f1;color:#0b2f29;display:flex;min-height:100vh;align-items:center;justify-content:center"><div style="max-width:360px;padding:28px;text-align:center">'+
+  '<h1 style="font-size:24px;margin:0 0 10px">SAM Works</h1><p style="font-size:18px;font-weight:700;margin:0 0 6px">No internet connection</p><p style="margin:0 0 14px">The app needs internet the first time it opens. Turn on Wi-Fi or data and tap Try again.</p>'+
+  '<p style="font-size:18px;font-weight:700;margin:0 0 6px">Sin conexión a internet</p><p style="margin:0 0 18px">La app necesita internet la primera vez que se abre. Activa el Wi-Fi o los datos y toca Intentar otra vez.</p>'+
+  '<button onclick="location.reload()" style="font:inherit;font-weight:800;font-size:17px;padding:14px 22px;border:0;border-radius:14px;background:#1b8f7b;color:#fff;width:100%">Try again · Intentar otra vez</button>'+
+  '<p style="margin:18px 0 0"><a href="tel:+18457876803" style="color:#0e6b5c;font-weight:700">Call the office · Llamar a la oficina<br>(845) 787-6803</a></p></div></body></html>',{headers:{'content-type':'text/html; charset=utf-8'}});}
 // Phone ↔ app (Yossi, Dec 6): a notification swiped away (or tapped) on the phone also closes its card in the app.
 function ncSave(n){var d=n.data||{},f=d.FCM_MSG||{},nt=f.notification||{},rec={t:n.title||nt.title||'',tag:n.tag||'',at:Date.now()};
   return caches.open('sam-notif').then(function(c){return c.match('closed').then(function(r){return r?r.json():[];}).catch(function(){return [];}).then(function(a){a=(a||[]).filter(function(x){return Date.now()-x.at<3*864e5;});a.push(rec);a=a.slice(-80);return c.put('closed',new Response(JSON.stringify(a),{headers:{'content-type':'application/json'}}));});})
@@ -8,9 +16,9 @@ self.addEventListener('notificationclick',function(e){
   var d=e.notification.data||{},f=d.FCM_MSG||{},go=d.go||(f.data&&f.data.go)||'',gt=d.gt||(f.data&&f.data.gt)||'';
   if(!go){try{go=new URL((f.fcmOptions&&f.fcmOptions.link)||(f.notification&&f.notification.click_action)||'x:').searchParams.get('go')||'';}catch(x){}}
   e.stopImmediatePropagation();e.notification.close();e.waitUntil(ncSave(e.notification));
-  var url='https://samtodo-test.github.io/todo-test/'+(go?'?go='+encodeURIComponent(go)+(gt?'&gt='+encodeURIComponent(gt):''):'');
+  var url=SCOPE+(go?'?go='+encodeURIComponent(go)+(gt?'&gt='+encodeURIComponent(gt):''):'');
   e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(function(list){
-    for(var i=0;i<list.length;i++){if(list[i].url.indexOf('/todo-test/')>=0&&'focus' in list[i]){list[i].postMessage({type:'go',go:go,gt:gt});return list[i].focus();}}
+    for(var i=0;i<list.length;i++){if(list[i].url.indexOf(SCOPE)===0&&'focus' in list[i]){list[i].postMessage({type:'go',go:go,gt:gt});return list[i].focus();}}
     return self.clients.openWindow(url);
   }));
 });
@@ -18,27 +26,27 @@ importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js
 importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
 firebase.initializeApp({apiKey:"AIzaSyC_2FSwxf4zIPNoT_VGQ5NpgG7-YZ0CiGU",authDomain:"sam-to-do.firebaseapp.com",projectId:"sam-to-do",storageBucket:"sam-to-do.firebasestorage.app",messagingSenderId:"853325320603",appId:"1:853325320603:web:053bfc903ff3ccb4f2513e"});
 firebase.messaging();
-self.addEventListener('install',function(){self.skipWaiting();});
+self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(caches.open(CACHE).then(function(c){return c.match(SP).then(function(have){if(have)return;return fetch(SCOPE,{cache:'no-cache',credentials:'same-origin'}).then(function(r){if(r&&r.ok)return c.put(SP,r);});});}).catch(function(){}));});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return /^sam-test-v/.test(k)&&k!==CACHE;}).map(function(k){return caches.delete(k);}));}).catch(function(){}).then(function(){return self.clients.claim();}));}); // old saved copies are removed when the cache name changes (the shared-PDF cache stays)
 // Keep the app on the phone so it opens right away: try the network, but if it is slow (bad signal) show the saved copy after 2 seconds.
 // The network answer still updates the saved copy, and the app reloads itself when a new version is out.
 var CACHE='sam-test-v1';
 self.addEventListener('fetch',function(e){
   var r=e.request;if(r.method!=='GET')return;var u=new URL(r.url);
-  if(u.origin!==self.location.origin||u.pathname.indexOf('/todo-test/')!==0||/version\.json/.test(u.pathname))return;
+  if(u.origin!==self.location.origin||u.pathname.indexOf(SP)!==0||/version\.json/.test(u.pathname))return;
   if(u.pathname.indexOf('/todo/beta')===0)return; // the TEST app has its own
-  var nav=r.mode==='navigate'||/\/todo-test\/(index\.html)?$/.test(u.pathname),key=nav?'/todo-test/':r;
+  var nav=r.mode==='navigate'||u.pathname===SP||u.pathname===SP+'index.html',key=nav?SP:r;
   var net=(nav?fetch(u.origin+u.pathname,{cache:'no-cache',credentials:'same-origin'}):fetch(r)).then(function(res){if(res&&res.ok){var cp=res.clone();e.waitUntil(caches.open(CACHE).then(function(c){return c.put(key,cp);}));}return res;});
   e.waitUntil(net.catch(function(){}));
   var saved=caches.match(key);
   e.respondWith(new Promise(function(done){var over=false;function give(x){if(!over&&x){over=true;done(x);}}
-    net.then(function(res){if(res&&res.ok)give(res);else saved.then(function(m){give(m||res);});} /* a GitHub error page (404/500 while it updates) never replaces the working saved copy (one-pass review) */,function(){saved.then(function(m){give(m);if(!over)caches.match('/todo-test/').then(function(m2){give(m2||Response.error());});});});
+    net.then(function(res){if(res&&res.ok)give(res);else saved.then(function(m){give(m||res);});} /* a GitHub error page (404/500 while it updates) never replaces the working saved copy (one-pass review) */,function(){saved.then(function(m){give(m);if(!over)caches.match(SP).then(function(m2){give(m2||(nav?offlinePage():Response.error()));});});});
     setTimeout(function(){saved.then(give);},nav?400:4000);})); /* weak signal: the saved app opens after 0.4 s (was 2 s); the new one still loads in the background and the app reloads itself when a new version is out */
 });
 
 
 // A PDF shared into the app (Share → SAM TEST): keep it, then open the app to pick the estimate
 self.addEventListener('fetch',function(e){var u=new URL(e.request.url);if(e.request.method!=='POST'||u.pathname.slice(-13)!=="/share-target")return;
-  e.respondWith(e.request.formData().then(function(fd){var f=fd.get('file');if(!f||typeof f==='string')return null;
-    return caches.open('sam-share').then(function(c){return c.put('shared-file',new Response(f,{headers:{'content-type':f.type||'application/pdf','x-name':encodeURIComponent(f.name||'Estimate.pdf')}}));});
-  }).catch(function(){}).then(function(){return Response.redirect(new URL('./?share=1',self.registration.scope).href,303);}));});
+  e.respondWith(e.request.formData().then(function(fd){var f=fd.get('file');if(!f||typeof f==='string')return false;
+    return caches.open('sam-share').then(function(c){return c.put('shared-file',new Response(f,{headers:{'content-type':f.type||'application/pdf','x-name':encodeURIComponent(f.name||'Estimate.pdf')}}));}).then(function(){return true;});
+  }).catch(function(){return false;}).then(function(ok){return Response.redirect(new URL(ok?'./?share=1':'./?share=0',self.registration.scope).href,303);}));}); // review #179: not saved → share=0 and the app says so

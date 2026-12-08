@@ -13,12 +13,12 @@ function ncSave(n){var d=n.data||{},f=d.FCM_MSG||{},nt=f.notification||{},rec={t
 self.addEventListener('notificationclose',function(e){e.waitUntil(ncSave(e.notification));});
 // Tapping a notification opens the app right on the thing it is about (registered before Firebase so it runs first).
 self.addEventListener('notificationclick',function(e){
-  var d=e.notification.data||{},f=d.FCM_MSG||{},go=d.go||(f.data&&f.data.go)||'',gt=d.gt||(f.data&&f.data.gt)||'';
+  var d=e.notification.data||{},f=d.FCM_MSG||{},go=d.go||(f.data&&f.data.go)||'',gt=d.gt||(f.data&&f.data.gt)||'',gm=d.gm||(f.data&&f.data.gm)||'';
   if(!go){try{go=new URL((f.fcmOptions&&f.fcmOptions.link)||(f.notification&&f.notification.click_action)||'x:').searchParams.get('go')||'';}catch(x){}}
   e.stopImmediatePropagation();e.notification.close();e.waitUntil(ncSave(e.notification));
-  var url=SCOPE+(go?'?go='+encodeURIComponent(go)+(gt?'&gt='+encodeURIComponent(gt):''):'');
+  var url=SCOPE+(go?'?go='+encodeURIComponent(go)+(gt?'&gt='+encodeURIComponent(gt):'')+(gm?'&gm='+encodeURIComponent(gm):''):'');
   e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(function(list){
-    for(var i=0;i<list.length;i++){if(list[i].url.indexOf(SCOPE)===0&&'focus' in list[i]){list[i].postMessage({type:'go',go:go,gt:gt});return list[i].focus();}}
+    for(var i=0;i<list.length;i++){if(list[i].url.indexOf(SCOPE)===0&&'focus' in list[i]){list[i].postMessage({type:'go',go:go,gt:gt,gm:gm});return list[i].focus();}}
     return self.clients.openWindow(url);
   }));
 });

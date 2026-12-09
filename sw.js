@@ -35,12 +35,17 @@ self.addEventListener('fetch',function(e){
   var r=e.request;if(r.method!=='GET')return;var u=new URL(r.url);
   if(u.origin!==self.location.origin||u.pathname.indexOf(SP)!==0||/version\.json/.test(u.pathname))return;
   if(u.pathname.indexOf('/todo/beta')===0)return; // the TEST app has its own
+  if(u.searchParams.has('swskip'))return; // client-core #36: the app fetches a new version straight from the network before reloading
   var nav=r.mode==='navigate'||u.pathname===SP||u.pathname===SP+'index.html',key=nav?SP:r;
-  var net=(nav?fetch(u.origin+u.pathname,{cache:'no-cache',credentials:'same-origin'}):fetch(r)).then(function(res){if(res&&res.ok){var cp=res.clone();e.waitUntil(caches.open(CACHE).then(function(c){return c.put(key,cp);}));}return res;});
+  if(!nav&&/\.(png|jpe?g|svg|ico|webp|webmanifest)$|\/pdf(\.worker)?\.min\.js$|\/manifest\.json$/i.test(u.pathname)){ /* icons, pdf.js, manifest: the saved copy at once; refreshed in the background once a day */
+    e.respondWith(caches.match(r).then(function(m){function get(){return fetch(r).then(function(res){if(res&&res.ok){var cp=res.clone();caches.open(CACHE).then(function(c){return c.put(r,cp);}).catch(function(){});}return res;});}
+      if(m){var age=Date.now()-(Date.parse(m.headers.get('date')||'')||0);if(age>864e5)e.waitUntil(get().catch(function(){}));return m;}
+      return get();}).catch(function(){return fetch(r);}));return;}
+  var net=(nav?fetch(u.origin+u.pathname,{cache:'no-cache',credentials:'same-origin'}):fetch(r)).then(function(res){if(res&&res.ok){var cp=res.clone();e.waitUntil(caches.open(CACHE).then(function(c){return c.match(key).then(function(old){var vo=function(x){return x&&x.headers?(x.headers.get('etag')||x.headers.get('last-modified')||''):'';},a=vo(old),b=vo(cp);if(a&&b&&a===b)return;return c.put(key,cp);});}));}return res;}); /* client-core #48: the same file is not written again */
   e.waitUntil(net.catch(function(){}));
   var saved=caches.match(key);
   e.respondWith(new Promise(function(done){var over=false;function give(x){if(!over&&x){over=true;done(x);}}
-    net.then(function(res){if(res&&res.ok)give(res);else saved.then(function(m){give(m||res);});} /* a GitHub error page (404/500 while it updates) never replaces the working saved copy (one-pass review) */,function(){saved.then(function(m){give(m);if(!over)caches.match(SP).then(function(m2){give(m2||(nav?offlinePage():Response.error()));});});});
+    net.then(function(res){if(res&&res.ok)give(res);else saved.then(function(m){give(m||res);});} /* a GitHub error page (404/500 while it updates) never replaces the working saved copy (one-pass review) */,function(){saved.then(function(m){give(m);if(!over){if(nav)caches.match(SP).then(function(m2){give(m2||offlinePage());});else give(Response.error());}}); /* client-core #47: only a page request may get the saved app page */});
     setTimeout(function(){saved.then(give);},nav?400:4000);})); /* weak signal: the saved app opens after 0.4 s (was 2 s); the new one still loads in the background and the app reloads itself when a new version is out */
 });
 

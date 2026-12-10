@@ -7,7 +7,9 @@ function offlinePage(){return new Response('<!DOCTYPE html><html><head><meta cha
   '<button onclick="location.reload()" style="font:inherit;font-weight:800;font-size:17px;padding:14px 22px;border:0;border-radius:14px;background:#1b8f7b;color:#fff;width:100%">Try again · Intentar otra vez</button>'+
   '<p style="margin:18px 0 0"><a href="tel:+18457876803" style="color:#0e6b5c;font-weight:700">Call the office · Llamar a la oficina<br>(845) 787-6803</a></p></div></body></html>',{headers:{'content-type':'text/html; charset=utf-8'}});}
 // Phone ↔ app (Yossi, Dec 6): a notification swiped away (or tapped) on the phone also closes its card in the app.
-function ncSave(n){var d=n.data||{},f=d.FCM_MSG||{},nt=f.notification||{},rec={t:n.title||nt.title||'',tag:n.tag||'',at:Date.now()};
+/* ChatGPT idea 805: two notifications closed at the same moment are saved one after the other, so neither is lost */
+var NCQ=Promise.resolve();function ncSave(n){NCQ=NCQ.then(function(){return ncSave0(n);},function(){return ncSave0(n);});return NCQ;}
+function ncSave0(n){var d=n.data||{},f=d.FCM_MSG||{},nt=f.notification||{},rec={t:n.title||nt.title||'',tag:n.tag||'',at:Date.now()};
   return caches.open('sam-notif').then(function(c){return c.match('closed').then(function(r){return r?r.json():[];}).catch(function(){return [];}).then(function(a){a=(a||[]).filter(function(x){return Date.now()-x.at<3*864e5;});a.push(rec);a=a.slice(-80);return c.put('closed',new Response(JSON.stringify(a),{headers:{'content-type':'application/json'}}));});})
     .then(function(){return self.clients.matchAll({type:'window',includeUncontrolled:true});}).then(function(l){l.forEach(function(c){c.postMessage({type:'nclosed',t:rec.t,tag:rec.tag});});}).catch(function(){});}
 self.addEventListener('notificationclose',function(e){e.waitUntil(ncSave(e.notification));});

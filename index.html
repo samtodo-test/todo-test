@@ -184,6 +184,7 @@ var FB_CONFIG={apiKey:"AIzaSyC_2FSwxf4zIPNoT_VGQ5NpgG7-YZ0CiGU",authDomain:"sam-
 var PEOPLE=['Yossi','Rocky','Ashley'];
 var ES={"Could not connect. Check your signal and try again.":"No se pudo conectar. Revisa tu señal e intenta de nuevo.","To-Do":"Tareas","Who is using this phone?":"¿Quién usa este teléfono?","Saving…":"Guardando…","Cancel":"Cancelar","Loading…":"Cargando…","Try again":"Intentar de nuevo","Overdue":"Atrasadas","Coming up":"Próximas","No date":"Sin fecha","Nothing open for ":"No hay tareas pendientes para ",". Tap + to add a task.":". Toca + para agregar una tarea.","Completed":"Completadas","Added by ":"Agregada por "," · updated by ":" · actualizada por ","Overdue · ":"Atrasada · ","Push →":"Mover →","Could not save — check signal":"No se pudo guardar — revisa la señal","Could not load the list. Check your signal.":"No se pudo cargar la lista. Revisa tu señal.","What needs to be done?":"¿Qué hay que hacer?","Note — details (optional)":"Nota — detalles (opcional)","Address (optional)":"Dirección (opcional)","For":"Para","Date":"Fecha","Time (optional)":"Hora (opcional)","Mark as urgent":"Marcar como urgente","URGENT":"URGENTE","Add task":"Agregar tarea","Save changes":"Guardar cambios","Delete task":"Borrar tarea","Moved to ":"Movida a ","Push to later":"Mover para después","1 day later":"1 día después","2 days later":"2 días después","1 week later":"1 semana después","Or pick a date":"O elige una fecha","Move to this date":"Mover a esta fecha","Language":"Idioma","Turn on notifications":"Activa las notificaciones","Get alerts for new tasks and reminders.":"Recibe avisos de trabajos nuevos y recordatorios.","Allow":"Permitir","Notifications are on":"Notificaciones activadas","Notifications are blocked. Turn them on in your phone settings for this app.":"Las notificaciones están bloqueadas. Actívalas en los ajustes del teléfono para esta app.","To get notifications on iPhone, open SAM Works from your home screen icon.":"Para recibir notificaciones en iPhone, abre SAM Works desde el ícono de tu pantalla de inicio.","Notifications":"Notificaciones","Enter your PIN":"Ingresa tu PIN","Checking…":"Verificando…","Wrong PIN. Try again.":"PIN incorrecto. Intenta de nuevo.","Back":"Atrás","Check on map":"Ver en el mapa","I'm on the crew":"Estoy en la cuadrilla","My jobs":"Mis trabajos","No jobs right now.":"No tienes trabajos por ahora.","Manage crew":"Administrar cuadrilla","workers":"trabajadores","Add worker":"Agregar trabajador","Name":"Nombre","Phone number":"Número de teléfono","PIN (last 4 of phone)":"PIN (últimos 4 del teléfono)","Save":"Guardar","Tap again to remove":"Toca otra vez para quitar","That PIN is already used by someone else. Type a different 4-digit PIN.":"Ese PIN ya lo usa otra persona. Escribe otro PIN de 4 dígitos.","Enter a name and phone number.":"Escribe un nombre y un número de teléfono.","selected":"elegidos","Search name":"Buscar nombre","Pick at least one person.":"Elige al menos una persona.","Uploading photo…":"Subiendo foto…","Photo added":"Foto agregada","Could not upload the photo.":"No se pudo subir la foto.","Call":"Llamar","All jobs":"Todos los trabajos","Edit worker":"Editar trabajador","jobs to":"trabajos a","Phone list":"Lista de teléfonos"};
 var LANG=null;
+Object.assign(ES,{"Older days could not load – check signal": "No se pudieron cargar los días anteriores – revisa la señal"});
 Object.assign(ES,{"No suggestions right now – just type the full address.": "No hay sugerencias ahora – escribe la dirección completa."});
 Object.assign(ES,{"Overtime": "Horas extra", "Less overtime": "Menos horas extra", "More overtime": "Más horas extra", "12 hours of overtime is the most.": "12 horas extra es lo máximo."});
 Object.assign(ES,{"more chats": "chats más"});
@@ -3137,7 +3138,7 @@ function openPinChange(){if(vaBlock())return;
 }
 // ---------- Notifications open the right screen ----------
 // Auto-update: when the app comes back on screen, check if a newer version is out and reload into it (never while something is open).
-var BUILD='202612100321',lastUpd=0;
+var BUILD='202612100322',lastUpd=0;
 function checkUpdate(force){if(!force&&Date.now()-lastUpd<120000)return;lastUpd=Date.now();
   fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
     if(!v||!v.v||v.v===BUILD)return;
@@ -9045,10 +9046,9 @@ function openHist(jobId){if(!isOffice())return;var c=(jall()||{})[jobId];S.view=
 function histMerge(a,b){var by={},out=[];a.concat(b).forEach(function(D){var k=D.date,o=by[k];if(!o){o=by[k]=Object.assign({},D,{items:[],_seen:{}});out.push(o);}else{(D.who||[]).forEach(function(w){if((o.who||[]).indexOf(w)<0)(o.who=o.who||[]).push(w);});if(!o.steady&&D.steady)o.steady=D.steady;if(!o.checks&&D.checks)o.checks=D.checks;}
     (D.items||[]).forEach(function(it){var key=it.photo||it.video||it.file||((it.tid||'')+'|'+(it.mid||'')+'|'+(it.at||'')+'|'+(it.text||'').slice(0,40));if(o._seen[key])return;o._seen[key]=1;o.items.push(it);});});
   out.forEach(function(o){delete o._seen;});out.sort(function(x,y){return x.date<y.date?1:x.date>y.date?-1:0;});return out;}
-function loadHist(before){var h=S.hist;if(!h)return;if(before&&h._ask===before&&h.loading)return;h._ask=before||'';h.loading=true;var job=h.job;
-  call('jobHistory',{job:job,before:before||''}).then(function(r){if(!S.hist||S.hist.job!==job)return;h.loading=false;h.err='';h.info=r.job;h.first=r.first;h.counts=r.counts;h.more=r.more;
-    if(before)h.paged=true;var n0=0,n1=0;h.days.forEach(function(D){n0+=D.items.length+1;});h.days=before?histMerge(h.days,r.days||[]):histMerge([],r.days||[]);h.days.forEach(function(D){n1+=D.items.length+1;});if(before&&n1===n0)h.more=false;render();})
-  .catch(function(e){if(!S.hist||S.hist.job!==job)return;h.loading=false;h.err=errText(e);render();});}
+function loadHist(before){var h=S.hist;if(!h)return;if(before&&h._ask===before&&h.loading)return;h._ask=before||'';h.loading=true;var job=h.job,myReq=h._req=(h._req||0)+1;
+  call('jobHistory',{job:job,before:before||''}).then(function(r){if(!S.hist||S.hist.job!==job)return;if(h._req===myReq)h.loading=false; /* #363 */h.err='';h.info=r.job;h.first=r.first;h.counts=r.counts;h.more=r.more;
+    if(before)h.paged=true;var n0=0,n1=0;h.days.forEach(function(D){n0+=D.items.length+1;});h.days=before?histMerge(h.days,r.days||[]):histMerge([],r.days||[]);h.days.forEach(function(D){n1+=D.items.length+1;});if(before&&n1===n0&&!r.more)h.more=false;render();}) /* 500-list #362: the server's more decides */  .catch(function(e){if(!S.hist||S.hist.job!==job)return;if(h._req===myReq)h.loading=false;h.err=errText(e);h.errBefore=before||'';render();});} /* #364/#365 */
 // Add to a job (Dec 2026): plans, permits, documents or photos straight from the job page. Crew + office = the crew job chat (workers on the job see it); Office only = the Office chat.
 function jobTask(job,office){var J=jcAll(),jc=J[(office?'jo_':'jc_')+job],id=jc?jcTarget(jc):'';if(id)return Promise.resolve(findT(id));if(office)return officeNotes(job);
   var t=allT().filter(function(x){return x.job===job&&!jcIsOff(x);})[0];if(t)return Promise.resolve(t);toast(T('No crew on this job yet – saved to Office only'));return jobTask(job,true);} /* Dec 8: never quietly – and never a second holder */
@@ -9451,7 +9451,7 @@ function histOpen(it,h){if(!it||!it.tid){return false;}var t=findT(it.tid),job=(
 function histList(wrap,h,noChips){var c=h.counts||{},f=h.f||'all';
   function chip(id,label){return el('button',{class:'jhchip'+(f===id?' on':''),onclick:function(){h.f=id;render();}},label);}
   if(!noChips)wrap.appendChild(el('div',{class:'jhchips'},chip('all',T('All')),c.photos?chip('photos','📷 '+T('Photos')+' '+c.photos):null,c.videos?chip('videos','🎥 '+T('Videos')+' '+c.videos):null,c.files?chip('files','📄 '+T('Files')+' '+c.files):null,c.chat?chip('chat','💬 '+T('Chat')+' '+c.chat):null));
-  if(h.err)wrap.appendChild(el('p',{class:'empty'},T('Could not load — check signal'),el('br'),el('button',{class:'retry',onclick:function(){loadHist();render();}},T('Try again'))));
+  if(h.err)wrap.appendChild(el('p',{class:'empty'},h.errBefore?T('Older days could not load – check signal'):T('Could not load — check signal'),el('br'),el('button',{class:'retry',onclick:function(){var b0=h.errBefore;h.err='';h.errBefore='';loadHist(b0||undefined);render();}},T('Try again')))); /* 500-list #364/#365: Try again loads the part that failed */
   if(!h.days.length&&h.loading)wrap.appendChild(skel());
   if(!h.days.length&&!h.loading&&!h.err)wrap.appendChild(el('p',{class:'empty',text:T('Nothing yet.')}));
   var shown=0;
@@ -9583,9 +9583,9 @@ function notifBanner(){if(window.SAM_BETA)return null;
 /* Dec 8: put a message that came in a notification into the chat right away (the server copy replaces it on the next sync) */
 function msgInsert(id,m){if(!m||!m.id)return false;var t=findT(id);if(!t)return false;var l=parseComments(t);if(l.some(function(x){return x.id===m.id;}))return false;l.push(m);l.sort(function(a,b){return String(a.at||'')<String(b.at||'')?-1:1;});t.comments=JSON.stringify(l);if(m.at&&String(m.at)>String(t.updatedAt||''))t.updatedAt=m.at;ALLT_C=null;return true;}
 var swReg=null;
-function getReg(){
-  if(swReg)return Promise.resolve(swReg);
-  return navigator.serviceWorker.register('sw.js').then(function(r){swReg=r;return navigator.serviceWorker.ready.then(function(){return r;});});
+var swRegP=null;function getReg(){
+  if(swReg)return Promise.resolve(swReg);if(swRegP)return swRegP; /* 500-list #458: one registration at a time */
+  swRegP=navigator.serviceWorker.register('sw.js').then(function(r){swReg=r;swRegP=null;return navigator.serviceWorker.ready.then(function(){return r;});},function(e){swRegP=null;throw e;}); /* #459: a failed try can be tried again */return swRegP;
 }
 // When the app is open on screen, Google hands notifications to the page instead of showing them,
 // so show them ourselves (system notification + in-app banner) and refresh the list.
@@ -9643,8 +9643,7 @@ function enablePush(ask){if(window.SAM_BETA){if(ask&&window.Notification&&Notifi
     listenForeground();
     return getReg().then(function(reg){return firebase.messaging().getToken({vapidKey:VAPID,serviceWorkerRegistration:reg});})
       .then(function(token){if(!token)return;var key=S.me+'|'+LANG+'|'+token+'|d3';if(!ask&&store('sam_tok')===key)return;
-        return deviceName().then(function(dn){return call('register',{token:token,lang:LANG,device:dn,inst:instId()});}).then(function(){store('sam_tok',key);if(ask)toast('✓ '+T('Notifications are on'));});});
-  }).catch(function(e){console.warn('push',e);});
+        return deviceName().then(function(dn){return call('register',{token:token,lang:LANG,device:dn,inst:instId()});}).then(function(){store('sam_tok',key);if(ask)toast('✓ '+T('Notifications are on'));});});  }).catch(function(e){console.warn('push',e);if(ask)toast('❗ '+T('Could not turn on notifications – check the signal and try again.'));}); /* 500-list #475 */
 }
 
 var NPERM_LAST=null;function npermCheck(){try{var p=notifState();try{var nsr=document.querySelector('#setNotif .stm span');if(nsr)nsr.textContent=nsSub(p);}catch(e2){} /* Round 2 A1-8: an open Settings page shows the new state */if(NPERM_LAST!==null&&p!==NPERM_LAST&&S.me&&!S.viewAs){if(p==='granted')enablePush(false);else render();try{wgateSync();}catch(e){}}NPERM_LAST=p;}catch(e){}} /* review #165 */

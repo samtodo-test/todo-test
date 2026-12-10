@@ -46,7 +46,7 @@ self.addEventListener('fetch',function(e){
   var saved=caches.match(key);
   e.respondWith(new Promise(function(done){var over=false;function give(x){if(!over&&x){over=true;done(x);}}
     net.then(function(res){if(res&&res.ok)give(res);else saved.then(function(m){give(m||res);});} /* a GitHub error page (404/500 while it updates) never replaces the working saved copy (one-pass review) */,function(){saved.then(function(m){give(m);if(!over){if(nav)caches.match(SP).then(function(m2){give(m2||offlinePage());});else give(Response.error());}}); /* client-core #47: only a page request may get the saved app page */});
-    setTimeout(function(){saved.then(give);},nav?400:4000);})); /* weak signal: the saved app opens after 0.4 s (was 2 s); the new one still loads in the background and the app reloads itself when a new version is out */
+    setTimeout(function(){saved.then(give);},nav?400:1500); /* Dec 8 list: a saved file is used after 1.5 s of weak signal (was 4 s) */})); /* weak signal: the saved app opens after 0.4 s (was 2 s); the new one still loads in the background and the app reloads itself when a new version is out */
 });
 
 

@@ -184,6 +184,8 @@ var FB_CONFIG={apiKey:"AIzaSyC_2FSwxf4zIPNoT_VGQ5NpgG7-YZ0CiGU",authDomain:"sam-
 var PEOPLE=['Yossi','Rocky','Ashley'];
 var ES={"Could not connect. Check your signal and try again.":"No se pudo conectar. Revisa tu señal e intenta de nuevo.","To-Do":"Tareas","Who is using this phone?":"¿Quién usa este teléfono?","Saving…":"Guardando…","Cancel":"Cancelar","Loading…":"Cargando…","Try again":"Intentar de nuevo","Overdue":"Atrasadas","Coming up":"Próximas","No date":"Sin fecha","Nothing open for ":"No hay tareas pendientes para ",". Tap + to add a task.":". Toca + para agregar una tarea.","Completed":"Completadas","Added by ":"Agregada por "," · updated by ":" · actualizada por ","Overdue · ":"Atrasada · ","Push →":"Mover →","Could not save — check signal":"No se pudo guardar — revisa la señal","Could not load the list. Check your signal.":"No se pudo cargar la lista. Revisa tu señal.","What needs to be done?":"¿Qué hay que hacer?","Note — details (optional)":"Nota — detalles (opcional)","Address (optional)":"Dirección (opcional)","For":"Para","Date":"Fecha","Time (optional)":"Hora (opcional)","Mark as urgent":"Marcar como urgente","URGENT":"URGENTE","Add task":"Agregar tarea","Save changes":"Guardar cambios","Delete task":"Borrar tarea","Moved to ":"Movida a ","Push to later":"Mover para después","1 day later":"1 día después","2 days later":"2 días después","1 week later":"1 semana después","Or pick a date":"O elige una fecha","Move to this date":"Mover a esta fecha","Language":"Idioma","Turn on notifications":"Activa las notificaciones","Get alerts for new tasks and reminders.":"Recibe avisos de trabajos nuevos y recordatorios.","Allow":"Permitir","Notifications are on":"Notificaciones activadas","Notifications are blocked. Turn them on in your phone settings for this app.":"Las notificaciones están bloqueadas. Actívalas en los ajustes del teléfono para esta app.","To get notifications on iPhone, open SAM Works from your home screen icon.":"Para recibir notificaciones en iPhone, abre SAM Works desde el ícono de tu pantalla de inicio.","Notifications":"Notificaciones","Enter your PIN":"Ingresa tu PIN","Checking…":"Verificando…","Wrong PIN. Try again.":"PIN incorrecto. Intenta de nuevo.","Back":"Atrás","Check on map":"Ver en el mapa","I'm on the crew":"Estoy en la cuadrilla","My jobs":"Mis trabajos","No jobs right now.":"No tienes trabajos por ahora.","Manage crew":"Administrar cuadrilla","workers":"trabajadores","Add worker":"Agregar trabajador","Name":"Nombre","Phone number":"Número de teléfono","PIN (last 4 of phone)":"PIN (últimos 4 del teléfono)","Save":"Guardar","Tap again to remove":"Toca otra vez para quitar","That PIN is already used by someone else. Type a different 4-digit PIN.":"Ese PIN ya lo usa otra persona. Escribe otro PIN de 4 dígitos.","Enter a name and phone number.":"Escribe un nombre y un número de teléfono.","selected":"elegidos","Search name":"Buscar nombre","Pick at least one person.":"Elige al menos una persona.","Uploading photo…":"Subiendo foto…","Photo added":"Foto agregada","Could not upload the photo.":"No se pudo subir la foto.","Call":"Llamar","All jobs":"Todos los trabajos","Edit worker":"Editar trabajador","jobs to":"trabajos a","Phone list":"Lista de teléfonos"};
 var LANG=null;
+Object.assign(ES,{"No suggestions right now – just type the full address.": "No hay sugerencias ahora – escribe la dirección completa."});
+Object.assign(ES,{"Overtime": "Horas extra", "Less overtime": "Menos horas extra", "More overtime": "Más horas extra", "12 hours of overtime is the most.": "12 horas extra es lo máximo."});
 Object.assign(ES,{"more chats": "chats más"});
 Object.assign(ES,{"Workers: every old job is reachable": "Trabajadores: todos los trabajos viejos", "All my jobs now has Show older jobs and Even older jobs, so a worker can open any job he ever had and send messages, photos, videos or voice notes there. The office list of finished tasks also has Show older.": "Todos mis trabajos ahora tiene Ver trabajos anteriores y Trabajos más viejos, así el trabajador puede abrir cualquier trabajo que tuvo y mandar mensajes, fotos, videos o audios. La lista de tareas terminadas de la oficina también tiene Ver anteriores."});
 Object.assign(ES,{"tap to see or change": "toca para ver o cambiar"});
@@ -3135,7 +3137,7 @@ function openPinChange(){if(vaBlock())return;
 }
 // ---------- Notifications open the right screen ----------
 // Auto-update: when the app comes back on screen, check if a newer version is out and reload into it (never while something is open).
-var BUILD='202612100320',lastUpd=0;
+var BUILD='202612100321',lastUpd=0;
 function checkUpdate(force){if(!force&&Date.now()-lastUpd<120000)return;lastUpd=Date.now();
   fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
     if(!v||!v.v||v.v===BUILD)return;
@@ -7688,9 +7690,7 @@ function openReportEditor(c,date){
         yn(p.present,function(v){p.present=v;if(!v)p.ot=0;}),
         el('span',{class:'rname'},info[n].name,info[n].tag?el('span',{class:'ntag',text:'…'+info[n].tag}):null),
         info[n].ph?el('a',{class:'telbtn sm',href:'tel:+1'+String(info[n].ph).replace(/\D/g,'').slice(-10),'aria-label':T('Call')},'📞'):null,
-        p.present?el('div',{class:'otbox'},el('span',{class:'muted',text:T('OT')}),
-          el('button',{class:'ot',onclick:function(){p.ot=Math.max(0,p.ot-0.5);dirty=true;paint();}},'−'),el('b',{text:otFmt(p.ot)}),
-          el('button',{class:'ot',onclick:function(){p.ot=Math.min(12,p.ot+0.5);dirty=true;paint();}},'+')):el('span',{class:'muted',text:p.present===false?T('absent'):''})));});
+        p.present?el('div',{class:'otbox'},el('span',{class:'muted',text:T('Overtime')}),           el('button',{class:'ot','aria-label':T('Less overtime')+' – '+p.name,onclick:function(){p.ot=Math.max(0,p.ot-0.5);dirty=true;paint();}},'−'),el('b',{text:otFmt(p.ot),'aria-live':'polite'}),           el('button',{class:'ot','aria-label':T('More overtime')+' – '+p.name,onclick:function(){if(p.ot>=12){toast(T('12 hours of overtime is the most.'));return;}p.ot=Math.min(12,p.ot+0.5);dirty=true;paint();}},'+') /* 500-list #165–167 */):el('span',{class:'muted',text:p.present===false?T('absent'):''})));});
     if(acts.length){body.appendChild(el('div',{class:'lbl',style:'margin-top:14px',text:'🛠 '+(date&&date!==today()?T('What did the crew do on')+' '+dateLabel(date)+'?':T('What did the crew do today?'))}));
     acts.forEach(function(a){var on=dayActs.indexOf(a)>=0;
       body.appendChild(el('div',{class:'reprow'+(aSt[a]===false?' off':'')},
@@ -9536,7 +9536,7 @@ function addressPicker(input){
   function upd(){var v=input.value.trim();check.style.display=v?'':'none';check.href=mapsUrl(v);}
   function clear(){list.innerHTML='';list.style.display='none';}
   input.addEventListener('input',function(){
-    upd();clearTimeout(timer);var q=input.value.trim();
+    upd();clearTimeout(timer);seq++;var q=input.value.trim(); /* 500-list #446: an older answer can't show up after more typing */
     if(q.length<3||q===picked){clear();return;}
     timer=setTimeout(function(){
       var my=++seq;
@@ -9548,11 +9548,10 @@ function addressPicker(input){
             input.value=r.text;picked=r.text;seq++;session=uuid();clear();upd();}},
             el('span',{class:'sugg-m',text:'📍 '+(r.main||r.text)}),r.sub?el('span',{class:'sugg-s',text:r.sub}):null));
         });
-        list.style.display='block';
-      }).catch(function(){clear();});
+        list.style.display='block';      }).catch(function(){if(my!==seq)return;list.innerHTML='';list.appendChild(el('div',{class:'sugg-s',style:'padding:8px 10px',text:T('No suggestions right now – just type the full address.')}));list.style.display='block';setTimeout(function(){if(my===seq)clear();},4000);}); /* #447 */
     },350);
   });
-  input.addEventListener('blur',function(){setTimeout(clear,200);});
+  input.addEventListener('blur',function(){seq++;setTimeout(clear,200);var v0=input.value,v1=v0.replace(/\s+/g,' ').trim();if(v1!==v0)input.value=v1;}); /* #450/#452 */
   clear();upd();
   return el('div',{class:'addrwrap'},input,list,check);
 }

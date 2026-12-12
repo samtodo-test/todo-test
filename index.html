@@ -3607,7 +3607,7 @@ function openPinChange(){if(vaBlock())return;
 }
 // ---------- Notifications open the right screen ----------
 // Auto-update: when the app comes back on screen, check if a newer version is out and reload into it (never while something is open).
-var BUILD='202612121113',lastUpd=0;
+var BUILD='202612121121',lastUpd=0;
 function checkUpdate(force){if(!force&&Date.now()-lastUpd<120000)return;lastUpd=Date.now();
   fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
     if(!v||!v.v||v.v===BUILD)return;
@@ -9783,7 +9783,7 @@ function invMoneyRow(L){if(!MONEY||!L)return null;return (MONEY||[]).filter(func
 function invPaidOf(L){if(!MONEY||!L)return 0;var s=0;(MONEY||[]).forEach(function(x){if(x.side==='cust'&&x.kind==='payment'&&x.status!=='void'&&String(x.ref||'')==='Invoice #'+L.n)s+=+x.amount||0;});return Math.round(s*100)/100;}
 
 /* Dec 12 (Yossi): small jobs / known customers – no deposit, bill it all at the end. With a deposit invoice already made, it is cancelled (kept in history). */
-function estEditOpen(e){S.estFold=S.estFold||{};S.estFold[e.id+':edit']=true;var f=document.getElementById('estEditFold');if(f){f.classList.add('on');setTimeout(function(){f.scrollIntoView({behavior:'smooth',block:'start'});},30);}}
+function estEditOpen(e){S.estFold=S.estFold||{};S.estFold[e.id+':edit']=true;var f=document.getElementById('estEditFold');if(f){f.style.display='';f.classList.add('on');setTimeout(function(){f.scrollIntoView({behavior:'smooth',block:'start'});},30);}}
 function estRedoInv(e,L){var r=invMoneyRow(L);openSheet([el('h2',{text:T('Change the invoice?')}),el('p',{class:'muted',text:T('Invoice')+' #'+L.n+' '+T('is cancelled (kept in the history) and you make a new one with the right amount or words.')}),el('button',{class:'primary',onclick:function(){closeSheet(true,true);if(r){var s0=r.status;r.status='void';call('moneyVoid',{id:r.id,why:T('Changed – a new invoice was made')}).then(function(x){if(x&&x.money){MONEY=x.money;MONEY_AT=Date.now();}}).catch(function(er){r.status=s0;toast('❗ '+errText(er));});}if(INVALL){INVALL=INVALL.filter(function(q){return !(String(q.n)===String(L.n)&&q.f===L.f);});try{localStorage.setItem('sam_invall',JSON.stringify({l:INVALL}));}catch(x){}}render();setTimeout(function(){invSheet({est:e,amount:L.amt});},150);}},T('Yes – make a new invoice')),el('button',{class:'ghost',onclick:function(){closeSheet();}},T('Cancel'))]);}
 function estNoDepSheet(e,L){var r=L?invMoneyRow(L):null;
   openSheet([el('h2',{text:T('No deposit for this job?')}),el('p',{class:'muted',text:L?T('The deposit invoice')+' #'+L.n+' ('+estMoney(L.amt)+') '+T('is cancelled – it stays in the history. You bill the whole amount when the job is done.'):T('No deposit invoice. You bill the whole amount when the job is done.')}),
@@ -9890,7 +9890,7 @@ function estDoneView(e,wrap,step){var id=e.id;
       body.appendChild(bigPrev(e.pdf,T('Getting the estimate ready…'),function(){pdfFull(e);}));}
     /* 4. invoices – always here */    var ib=el('div',{class:'estinv'},el('div',{class:'fl',text:'🧾 '+(f.inv.length>1?T('EARLIER INVOICES'):T('INVOICES'))}));
     if(!f.inv.length)ib.appendChild(el('div',{class:'muted',style:'margin:4px 2px',text:INVALL?T('No invoice yet.'):T('Looking for invoices…')}));    f.inv.slice(0,-1).reverse().forEach(function(x){ib.appendChild(el('button',{class:'estinvr',type:'button',onclick:function(){invView({n:x.n,f:x.f,amt:x.amt,due:x.due},e);}},el('b',{text:'#'+x.n+' · '+estMoney(x.amt)}),el('span',{text:(x.due?T('due')+' '+dateLabel(x.due):'')+(x.at?' · '+T('made')+' '+dateLabel(String(x.at).slice(0,10)):'')})));});    if(f.inv.length!==1)body.appendChild(ib); /* Dec 12 (Yossi): the newest invoice is the big one on top – the list only shows earlier ones */
-    /* 5. the lines */    var lnb=estLinesBox(e);if(lnb){var efd=estFold(id,'edit','✎',T('Edit the estimate'),[el('div',{class:'muted',style:'font-size:13px;margin:6px 2px 2px',text:T('Tap a line to change its price or words. Changes make a new estimate PDF.')}),lnb]);efd.id='estEditFold';body.appendChild(efd);} /* Dec 12 (Yossi): editing is behind a clear Edit button */
+    /* 5. the lines */    var lnb=estLinesBox(e);if(lnb){var efd=estFold(id,'edit','✎',T('Edit the estimate'),[el('div',{class:'muted',style:'font-size:13px;margin:6px 2px 2px',text:T('Tap a line to change its price or words. Changes make a new estimate PDF.')}),lnb]);efd.id='estEditFold';if(!(S.estFold&&S.estFold[id+':edit']))efd.style.display='none';body.appendChild(efd);} /* only the Edit buttons open it – no second Edit button at the bottom */ /* Dec 12 (Yossi): editing is behind a clear Edit button */
     /* 6. folded: change with Claude · the job & photos · more */
     var ab=estAskBox(e);if(ab)body.appendChild(estFold(id,'ask','🤖',T('Change the estimate with Claude'),[ab]));
     if(e.desc||(e.photos||[]).length)body.appendChild(estFold(id,'job','📝',T('The job & photos'),[e.desc?el('div',{class:'estdesc'},el('div',{text:e.desc})):null,(e.photos||[]).length?el('div',{class:'jhmedia'},e.photos.map(function(p){return thumb(p);})):null]));

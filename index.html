@@ -98,7 +98,7 @@ body.wk .cbtn{min-height:48px;font-size:15.5px}
 .jhtiles .mtgrid.jh4{grid-template-columns:repeat(4,1fr)}.jhtiles .mtgrid.jh4>.ctile{grid-column:span 2}.jhtiles .mtgrid.jh4>.ctile.sm{grid-column:span 1;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px!important;padding:8px 4px!important;text-align:center}.jhtiles .mtgrid.jh4>.ctile.sm .cti{width:34px!important;height:34px!important}.jhtiles .mtgrid.jh4>.ctile.sm b{grid-column:auto;font-size:13.5px!important;-webkit-line-clamp:1}
 .jhhead{padding:12px 14px!important;margin:0 0 12px!important}.jhhead .jhhn{font-size:21px!important;line-height:1.2}.jhhead .jhha{font-size:14.5px!important}.jhhead .qbline{font-size:12.5px!important;font-weight:600!important;line-height:1.3!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#5b7b74!important}.jhhead .jhpill{font-size:12.5px!important;padding:3px 10px!important}
 /* Dec 12 (Yossi): one green, one white – worked out from where each tile really sits, so it stays right after dragging */
-.ctiles>.ctile.shd,.mtgrid>.ctile.shd{background:#cfeee3!important}.ctiles>.ctile.shd .cti,.mtgrid>.ctile.shd .cti{background:#fff!important}.ctiles>.ctile.shd .cts{color:#2f6158!important}
+.ctiles>.ctile.shd,.mtgrid>.ctile.shd{background:#cfeee3!important}.ctiles>.ctile.shd .cti,.mtgrid>.ctile.shd .cti{background:#fff!important}.ctiles>.ctile.shd .cts{color:#2f6158!important}main.list.homefix .ctiles>.ctile.c-new.shd{background:#cfeee3!important}main.list.homefix .ctiles>.ctile.c-new.shd .cti{background:#fff!important}main.list.homefix .ctiles>.ctile.c-new.shd .cts{color:#2f6158!important}
 .ctiles>.ctile.nshd,.mtgrid>.ctile.nshd{background:#fff!important}.ctiles>.ctile.nshd .cti,.mtgrid>.ctile.nshd .cti{background:#e6f6f1!important}.ctiles>.ctile.nshd .cts{color:#3e6b62!important}
 /* Dec 12 (Yossi): chat pictures and the Sam button in the same light green as the tiles */
 .jcav,.selfav{background:#cfeee3!important;color:#14876a!important}.jcav svg,.jcav .ico,.selfav svg,.selfav .ico{color:#14876a!important}
@@ -3673,7 +3673,7 @@ function openPinChange(){if(vaBlock())return;
 }
 // ---------- Notifications open the right screen ----------
 // Auto-update: when the app comes back on screen, check if a newer version is out and reload into it (never while something is open).
-var BUILD='202612130105',lastUpd=0;
+var BUILD='202612130106',lastUpd=0;
 function checkUpdate(force){if(!force&&Date.now()-lastUpd<120000)return;lastUpd=Date.now();
   fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
     if(!v||!v.v||v.v===BUILD)return;

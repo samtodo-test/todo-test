@@ -3814,7 +3814,7 @@ function openPinChange(){if(vaBlock())return;
 }
 // ---------- Notifications open the right screen ----------
 // Auto-update: when the app comes back on screen, check if a newer version is out and reload into it (never while something is open).
-var BUILD='202612142200',lastUpd=0;
+var BUILD='202612142206',lastUpd=0;
 function checkUpdate(force){if(!force&&Date.now()-lastUpd<120000)return;lastUpd=Date.now();
   fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
     if(!v||!v.v||v.v===BUILD)return;
@@ -11471,15 +11471,16 @@ function qbAgo(s){if(!s)return '';var m=Math.round((Date.now()-new Date(s))/6000
 /* Dec 14 (Yossi): until Intuit approves the app's own QuickBooks keys, "Make it in QuickBooks" asks a Claude helper that has the company QuickBooks.
    The tap is the yes for that one record. If the customer name is not in QuickBooks exactly, nothing is made – the app asks first. */
 function qbh(){return !!(QBST&&QBST.qbh)&&!qbOn();}
-var QBH_POLL={};
+var QBH_POLL={},QBH_PAINT={};
 function qbhErrText(m){m=String(m||'');return {QBH_OFF:T('The QuickBooks helper is not set up yet (Control Center → Claude connections).'),QBH_BUSY:T('The QuickBooks helper is busy – try again in a minute.'),QBH_FAIL:T('The QuickBooks helper did not start – try again.'),NO_ANSWER:T('No answer from the QuickBooks helper – tap Try again.'),NO_ITEMS:T('This estimate has no lines yet.'),BAD_AMOUNT:T('The amount must be more than $0.')}[m]||m;}
 function qbhBox(kind,rec,getQ,setQ,after){var box=el('div',{class:'qbbox2 qbhbox'});
   function ask(b,extra){if(b&&b.disabled)return;if(b){b.disabled=true;b.textContent=T('Sending to QuickBooks…');}
-    call('qbhAsk',Object.assign({kind:kind,id:rec.id,rid:rid()},extra||{})).then(function(r){setQ(r.q);paint();poll();},function(e){if(b){b.disabled=false;}paint();toast('❗ '+qbhErrText(e&&e.message||e));});}
-  function poll(){var k=kind+':'+rec.id;if(QBH_POLL[k])return;var n=0;QBH_POLL[k]=1;
+    call('qbhAsk',Object.assign({kind:kind,id:rec.id,rid:rid()},extra||{})).then(function(r){setQ(r.q);paint();poll();},function(e){if(b){b.disabled=false;}paint();toast('❗ '+qbhErrText(e&&e.message||e));});}  var pk=kind+':'+rec.id;QBH_PAINT[pk]=function(){if(document.body.contains(box))paint();}; /* Dec 14 fix: the page redraws while Claude works – the newest box gets the answer */
+  function poll(){var k=pk;if(QBH_POLL[k])return;var n=0;QBH_POLL[k]=1;
     (function go(){call('qbhPoll',{kind:kind,id:rec.id}).then(function(r){var was=qbJ(getQ()).st;setQ(r.q);var q=qbJ(r.q);
-      if(q.st==='wait'&&++n<40&&document.body.contains(box)){setTimeout(go,6000);return;}delete QBH_POLL[k];
-      if(q.id){toast('📗 '+T('In QuickBooks')+(q.num?' #'+q.num:''));if(after)try{after();}catch(x){}}else if(q.st==='need'&&was==='wait')toast('❓ '+T('QuickBooks needs the right customer'));paint();},
+      if(q.st==='wait'&&++n<40){setTimeout(go,6000);return;}delete QBH_POLL[k];
+      if(q.id){toast('📗 '+T('In QuickBooks')+(q.num?' #'+q.num:''));if(after)try{after();}catch(x){}}else if(q.st==='need'&&was==='wait')toast('❓ '+T('QuickBooks needs the right customer'));
+      try{if(QBH_PAINT[k])QBH_PAINT[k]();}catch(x){}if(kind==='est')try{estGetOne(rec.id,true);}catch(x){}},
       function(){delete QBH_POLL[k];});})();}
   function paint(){box.innerHTML='';var q=qbJ(getQ());
     if(q.id&&!q.deleted){box.appendChild(el('div',{class:'qbline'},el('b',{text:(kind==='est'?T('QuickBooks estimate'):T('QuickBooks invoice'))+(q.num?' #'+q.num:'')}),el('span',{class:'pill ok',text:T('In QuickBooks')}),

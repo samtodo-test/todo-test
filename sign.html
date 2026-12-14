@@ -61,7 +61,8 @@ function day(s){if(!s)return '';var d=new Date(String(s).length===10?s+'T12:00:0
 function when(s){var d=new Date(s);return isNaN(d)?s:d.toLocaleString('en-US',{month:'long',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});}
 function msg(t,s){M.innerHTML='';M.appendChild(el('div',{cls:'card ok'},el('div',{cls:'big',text:'ℹ️'}),el('h1',{text:t}),el('p',{cls:'muted',text:s}),el('a',{cls:'btn sec2',href:'tel:+18457876803',text:'📞 Call (845) 787-6803'})));}
 function errWord(e){var m=String(e&&e.message||e);return {LINK_NOT_VALID:'This link is not valid.',LINK_EXPIRED:'This link has expired.',NAME_MISSING:'Please type your full name.',SIGN_MISSING:'Please sign in the box.',AGREE_MISSING:'Please check the box to agree.',TOO_MANY:'Too many tries – please wait a few minutes.'}[m]||'Something went wrong – please try again, or call us at (845) 787-6803.';}
-function openPdf(b,act){b.disabled=true;var t0=b.textContent;b.textContent='Opening…';api(act||'signPdf',{t:TOK}).then(function(r){var bin=atob(r.data),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);var url=URL.createObjectURL(new Blob([u],{type:'application/pdf'}));var w=window.open(url,'_blank');if(!w)location.href=url;b.disabled=false;b.textContent=t0;},function(e){b.disabled=false;b.textContent=t0;alert(errWord(e));});}
+var PDFC={};function pdfGet(act){act=act||'signPdf';if(!PDFC[act]){PDFC[act]=api(act,{t:TOK}).then(function(r){var bin=atob(r.data),u=new Uint8Array(bin.length);for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return new Blob([u],{type:'application/pdf'});});PDFC[act].catch(function(){delete PDFC[act];});}return PDFC[act];} /* Dec 14: fetched while the page opens, so View is instant */
+function openPdf(b,act){b.disabled=true;var t0=b.textContent;b.textContent='Opening…';pdfGet(act).then(function(blob){var url=URL.createObjectURL(blob);var w=window.open(url,'_blank');if(!w)location.href=url;b.disabled=false;b.textContent=t0;},function(e){b.disabled=false;b.textContent=t0;alert(errWord(e));});}
 function showInv(v){M.innerHTML='';document.title='Sam NY Construction – '+v.title;
   M.appendChild(el('div',{cls:'card'},el('h1',{text:v.title}),el('div',{cls:'muted',text:[v.customer,v.address].filter(Boolean).join(' · ')}),v.job?el('div',{cls:'muted',text:'Job: '+v.job}):null,v.date?el('div',{cls:'muted',text:'Date: '+day(v.date)}):null,v.due&&!v.paid?el('span',{cls:'badge',text:'Due '+day(v.due)}):null));
   var body=el('div',{cls:'card'});if(v.what)body.appendChild(el('p',{cls:'muted',style:'white-space:pre-wrap;font-size:15px;color:#14302b',text:v.what}));
@@ -69,17 +70,19 @@ function showInv(v){M.innerHTML='';document.title='Sam NY Construction – '+v.t
   var pb=el('button',{cls:'sec2',type:'button',onclick:function(){openPdf(pb,'signQbPdf');}},'📄 View the invoice (PDF)');body.appendChild(pb);M.appendChild(body);
   if(v.paid){M.appendChild(el('div',{cls:'card ok'},el('div',{cls:'big',text:'✅'}),el('h1',{text:'Paid'}),el('p',{cls:'muted',text:'Thank you!'})));return;}
   if(v.pay)M.appendChild(el('div',{cls:'card'},el('a',{cls:'btn pri',href:v.pay,target:'_blank',rel:'noopener'},'💳 Pay online'),el('p',{cls:'muted',style:'margin:10px 0 0;text-align:center',text:'Card or bank transfer, through QuickBooks. You can also pay by Zelle or check – call us at (845) 787-6803.'})));}
-function show(v){if(v.kind==='inv')return showInv(v);M.innerHTML='';var est=v.kind==='est';document.title='Sam NY Construction – '+v.title;
+function show(v){v=JSON.parse(JSON.stringify(v));if(v.kind==='inv')return showInv(v);M.innerHTML='';var est=v.kind==='est',qbm=est&&!!v.qb; /* Dec 14 (Yossi): in QuickBooks → the customer sees only the QuickBooks estimate */
+  if(qbm)pdfGet('signQbPdf').catch(function(){});
+  if(qbm&&v.qb.num)v.title='Estimate #'+v.qb.num; /* the QuickBooks number, the same as on the PDF */document.title='Sam NY Construction – '+v.title;
   var head=el('div',{cls:'card'},el('h1',{text:v.title}),el('div',{cls:'muted',text:[v.customer,v.address].filter(Boolean).join(' · ')}),v.job?el('div',{cls:'muted',text:'Job: '+v.job}):null,v.date?el('div',{cls:'muted',text:'Date: '+day(v.date)}):null,
     est&&v.valid?el('span',{cls:'badge'+(v.expired?' w':''),text:(v.expired?'Expired ':'Valid until ')+day(v.valid)}):null);
   M.appendChild(head);
   var body=el('div',{cls:'card'});
-  if(v.items&&v.items.length){var last=null;v.items.forEach(function(it){if(it.s&&it.s!==last){last=it.s;body.appendChild(el('div',{cls:'sec',text:it.s}));}body.appendChild(el('div',{cls:'it'},el('div',{},el('b',{text:it.t}),it.d?el('p',{text:it.d}):null,it.q?el('p',{text:'Qty: '+it.q}):null),el('div',{cls:'a',text:it.a})));});}
+  if(!qbm&&v.items&&v.items.length){var last=null;v.items.forEach(function(it){if(it.s&&it.s!==last){last=it.s;body.appendChild(el('div',{cls:'sec',text:it.s}));}body.appendChild(el('div',{cls:'it'},el('div',{},el('b',{text:it.t}),it.d?el('p',{text:it.d}):null,it.q?el('p',{text:'Qty: '+it.q}):null),el('div',{cls:'a',text:it.a})));});}
   if(v.what)body.appendChild(el('p',{cls:'muted',style:'white-space:pre-wrap;font-size:15px;color:#14302b',text:v.what}));
-  if(v.notIncl&&v.notIncl.length){body.appendChild(el('div',{cls:'sec',text:'Not included'}));body.appendChild(el('ul',{},v.notIncl.map(function(x){return el('li',{text:x});})));}
+  if(!qbm&&v.notIncl&&v.notIncl.length){body.appendChild(el('div',{cls:'sec',text:'Not included'}));body.appendChild(el('ul',{},v.notIncl.map(function(x){return el('li',{text:x});})));}
   if(v.total)body.appendChild(el('div',{cls:'total'},el('span',{text:'Total'}),el('span',{text:v.total})));
   if(est&&v.qb){var qpb=el('button',{cls:'sec2',type:'button',onclick:function(){openPdf(qpb,'signQbPdf');}},'📄 View the estimate'+(v.qb.num?' #'+v.qb.num:'')+' (PDF)');body.appendChild(qpb);}
-  if(est&&v.hasPdf){var pb=el('button',{cls:'sec2',type:'button',onclick:function(){openPdf(pb);}},v.signed?'📄 Open the signed PDF':(v.qb?'📷 Photos and full scope (PDF)':'📄 View the full estimate (PDF)'));body.appendChild(pb);}
+  if(est&&v.hasPdf&&!qbm){var pb=el('button',{cls:'sec2',type:'button',onclick:function(){openPdf(pb);}},v.signed?'📄 Open the signed PDF':(v.qb?'📷 Photos and full scope (PDF)':'📄 View the full estimate (PDF)'));body.appendChild(pb);}
   if(body.childNodes.length)M.appendChild(body);
   if(v.signed){M.appendChild(el('div',{cls:'card ok'},el('div',{cls:'big',text:'✅'}),el('h1',{text:'Signed'}),el('p',{cls:'muted',text:'Signed by '+v.signed.name+' on '+when(v.signed.at)+'. Thank you!'})));return;}
   if(v.expired){M.appendChild(el('div',{cls:'card ok'},el('div',{cls:'big',text:'⏰'}),el('h1',{text:'This price has expired'}),el('p',{cls:'muted',text:'Please call us and we will confirm the price with you.'}),el('a',{cls:'btn sec2',href:'tel:+18457876803',text:'📞 Call (845) 787-6803'})));return;}
@@ -98,11 +101,12 @@ function show(v){if(v.kind==='inv')return showInv(v);M.innerHTML='';var est=v.ki
   sb.onclick=function(){er.textContent='';var n=nm.value.trim();if(n.length<2){er.textContent='Please type your full name.';nm.focus();return;}if(drawn<8){er.textContent='Please sign in the box.';return;}if(!ag.checked){er.textContent='Please check the box to agree.';return;}
     var out=document.createElement('canvas');out.width=cv.width;out.height=cv.height;var og=out.getContext('2d');og.fillStyle='#fff';og.fillRect(0,0,out.width,out.height);og.drawImage(cv,0,0);var sig=out.toDataURL('image/png');
     sb.disabled=true;sb.textContent='Signing…';
-    api('signSubmit',{t:TOK,name:n,sig:sig,agree:1}).then(function(r){M.innerHTML='';M.appendChild(el('div',{cls:'card ok'},el('div',{cls:'big',text:'✅'}),el('h1',{text:'Thank you, '+n.split(' ')[0]+'!'}),el('p',{cls:'muted',text:'Your signature was received on '+when(r.signed.at)+'. Sam NY Construction got a copy and will be in touch.'}),est&&v.hasPdf?el('button',{cls:'sec2',type:'button',onclick:function(){openPdf(this);}},'📄 Open the signed PDF'):null));window.scrollTo(0,0);},
+    api('signSubmit',{t:TOK,name:n,sig:sig,agree:1}).then(function(r){M.innerHTML='';M.appendChild(el('div',{cls:'card ok'},el('div',{cls:'big',text:'✅'}),el('h1',{text:'Thank you, '+n.split(' ')[0]+'!'}),el('p',{cls:'muted',text:'Your signature was received on '+when(r.signed.at)+'. Sam NY Construction got a copy and will be in touch.'}),est&&(v.hasPdf||qbm)?el('button',{cls:'sec2',type:'button',onclick:function(){openPdf(this,qbm?'signQbPdf':'signPdf');}},'📄 Open the signed estimate (PDF)'):null));window.scrollTo(0,0);},
       function(e){sb.disabled=false;sb.textContent='✍ Sign '+(est?'the estimate':'the change order');er.textContent=errWord(e);});};
 }
 if(!TOK)msg('This link is not complete','Please open the full link you received, or call us.');
-else api('signGet',{t:TOK}).then(show,function(e){var m=String(e&&e.message||e);msg(m==='LINK_NOT_VALID'?'This link is not valid':'We could not open this page',m==='LINK_NOT_VALID'?'Please ask us for a new link.':'Please check your internet and try again, or call us.');});
+else{var CK='sgv_'+TOK,cv0=null;try{cv0=JSON.parse(localStorage.getItem(CK)||'null');}catch(x){}if(cv0)try{show(cv0);}catch(x){}
+  api('signGet',{t:TOK}).then(function(v){try{localStorage.setItem(CK,JSON.stringify(v));}catch(x){}if(!cv0||JSON.stringify(cv0)!==JSON.stringify(v)||!M.querySelector('canvas'))show(v);},function(e){var m=String(e&&e.message||e);msg(m==='LINK_NOT_VALID'?'This link is not valid':'We could not open this page',m==='LINK_NOT_VALID'?'Please ask us for a new link.':'Please check your internet and try again, or call us.');});}
 </script>
 </body>
 </html>

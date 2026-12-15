@@ -108,7 +108,7 @@ function show(v){v=JSON.parse(JSON.stringify(v));if(v.kind==='inv')return showIn
 }
 if(!TOK)msg('This link is not complete','Please open the full link you received, or call us.');
 else{var CK='sgv_'+TOK,cv0=null;try{cv0=JSON.parse(localStorage.getItem(CK)||'null');}catch(x){}if(cv0)try{show(cv0);}catch(x){}
-  api('signGet',{t:TOK}).then(function(v){try{localStorage.setItem(CK,JSON.stringify(v));}catch(x){}if(!cv0||JSON.stringify(cv0)!==JSON.stringify(v)||!M.querySelector('canvas'))show(v);},function(e){var m=String(e&&e.message||e);msg(m==='LINK_NOT_VALID'?'This link is not valid':'We could not open this page',m==='LINK_NOT_VALID'?'Please ask us for a new link.':'Please check your internet and try again, or call us.');});}
+  api('signGet',{t:TOK,o:(function(){try{return localStorage.getItem('sam_me')?1:0;}catch(x){return 0;}})()}) /* Dec 15 (Yossi): opened on a phone signed in to SAM Works = the office, not the customer */.then(function(v){try{localStorage.setItem(CK,JSON.stringify(v));}catch(x){}if(!cv0||JSON.stringify(cv0)!==JSON.stringify(v)||!M.querySelector('canvas'))show(v);},function(e){var m=String(e&&e.message||e);msg(m==='LINK_NOT_VALID'?'This link is not valid':'We could not open this page',m==='LINK_NOT_VALID'?'Please ask us for a new link.':'Please check your internet and try again, or call us.');});}
 </script>
 </body>
 </html>

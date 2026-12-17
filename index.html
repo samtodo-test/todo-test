@@ -4018,7 +4018,7 @@ function openPinChange(){if(vaBlock())return;
 }
 // ---------- Notifications open the right screen ----------
 // Auto-update: when the app comes back on screen, check if a newer version is out and reload into it (never while something is open).
-var BUILD='202612170336',lastUpd=0;
+var BUILD='202612170339',lastUpd=0;
 function checkUpdate(force){if(!force&&Date.now()-lastUpd<120000)return;lastUpd=Date.now();
   fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
     if(!v||!v.v||v.v===BUILD)return;
@@ -11684,7 +11684,7 @@ function moneyCalc(job){var L=(MONEY||[]).filter(function(r){return r.job===job&
     else if(r.side==='sub'){var g=o.subs[r.grp]=o.subs[r.grp]||{grp:r.grp,party:'',trade:'',quote:0,chg:0,chgPend:0,paid:0,credit:0,pct:'',rows:[]};g.rows.push(r);if(r.party)g.party=r.party;if(r.trade)g.trade=r.trade;
       if(r.kind==='quote'){g.quote+=a;if(r.pct!=='')g.pct=r.pct;}else if(r.kind==='change'){if(r.status==='pending'||r.status==='disputed')g.chgPend+=a;else g.chg+=a;}else if(r.kind==='payment')g.paid+=a;else if(r.kind==='credit')g.credit+=a;}
     else if(r.side==='cost')o.cost+=a;});
-  o.total=o.contract+o.chg-o.credit;o.owes=Math.max(0,o.billed-o.paid);o.toBill=Math.max(0,o.total-Math.max(o.billed,o.paid));o.unbilled=Math.max(0,o.total-o.billed); /* Dec 15 (Yossi): the customer owes only what was invoiced – the rest is 'left to bill' when the job is done */
+  o.total=Math.max(o.contract+o.chg-o.credit,o.billed);o.owes=Math.max(0,o.billed-o.paid);o.toBill=Math.max(0,o.total-Math.max(o.billed,o.paid));o.unbilled=Math.max(0,o.total-o.billed); /* Dec 15 (Yossi): the customer owes only what was invoiced – the rest is 'left to bill' when the job is done */
   // invoices past due and not covered by payments (oldest first)
   var left=o.paid;L.filter(function(r){return r.side==='cust'&&r.kind==='invoice';}).sort(function(a,b){return a.date<b.date?-1:1;}).forEach(function(r){var a=mNum(r.amount),cov=Math.min(a,left);left-=cov;o.inv[r.id]=a-cov;if(a-cov>0.005&&r.due&&r.due<today())o.over.push({r:r,open:a-cov});});
   Object.keys(o.subs).forEach(function(k){var g=o.subs[k];g.total=g.quote+g.chg-g.credit;g.owes=Math.max(0,g.total-g.paid);g.dep=g.pct!==''?Math.round(g.total*(+g.pct)/100*100)/100:0;o.subQuote+=g.total;o.subPaid+=g.paid;});

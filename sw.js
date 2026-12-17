@@ -19,10 +19,10 @@ self.addEventListener('notificationclick',function(e){
   if(!go){try{go=new URL((f.fcmOptions&&f.fcmOptions.link)||(f.notification&&f.notification.click_action)||'x:').searchParams.get('go')||'';}catch(x){}}
   e.stopImmediatePropagation();e.notification.close();e.waitUntil(ncSave(e.notification));
   /* Dec 17 notifications: opening one notification = that thing is seen – the other notifications about the same thing (same chat / task / estimate) close too */
-  if(/:/.test(go))e.waitUntil(self.registration.getNotifications().then(function(ns){ns.forEach(function(n){var x=n.data||{},y=x.FCM_MSG||{};if((x.go||(y.data&&y.data.go)||'')===go)n.close();});}).catch(function(){}));
+  if(/:/.test(go))e.waitUntil(self.registration.getNotifications().then(function(ns){return Promise.all(ns.map(function(n){var x=n.data||{},y=x.FCM_MSG||{};if((x.go||(y.data&&y.data.go)||'')===go){n.close();return ncSave(n);}}));}).catch(function(){})); /* Dec 17 bug fix: n.close() fires no notificationclose, so each one closed here is saved as closed too (closes its card in the app) */
   var url=SCOPE+(go?'?go='+encodeURIComponent(go)+(gt?'&gt='+encodeURIComponent(gt):'')+(gm?'&gm='+encodeURIComponent(gm):''):'');
   e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(function(list){
-    for(var i=0;i<list.length;i++){if(list[i].url.indexOf(SCOPE)===0&&'focus' in list[i]){list[i].postMessage({type:'go',go:go,gt:gt,gm:gm});return list[i].focus();}}
+    for(var i=0;i<list.length;i++){if(list[i].url.indexOf(SCOPE)===0&&!/\/sign\.html/.test(new URL(list[i].url).pathname)&&'focus' in list[i]){ /* Dec 17 bug fix: a customer signing page open in a tab is not the app */list[i].postMessage({type:'go',go:go,gt:gt,gm:gm});return list[i].focus();}}
     return self.clients.openWindow(url);
   }));
 });
@@ -34,14 +34,15 @@ self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(cache
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return /^sam-test-v/.test(k)&&k!==CACHE;}).map(function(k){return caches.delete(k);}));}).catch(function(){}).then(function(){return self.clients.claim();}));}); // old saved copies are removed when the cache name changes (the shared-PDF cache stays)
 // Keep the app on the phone so it opens right away: try the network, but if it is slow (bad signal) show the saved copy after 2 seconds.
 // The network answer still updates the saved copy, and the app reloads itself when a new version is out.
-var CACHE='sam-test-v2'; /* Dec 17 notifications: bumped with the notification change */
+var CACHE='sam-test-v3'; /* Dec 17 bug fix: bumped */ /* Dec 17 notifications: bumped with the notification change */
 self.addEventListener('fetch',function(e){
   var r=e.request;if(r.method!=='GET')return;var u=new URL(r.url);
   if(u.origin!==self.location.origin||u.pathname.indexOf(SP)!==0||/version\.json/.test(u.pathname))return;
   if(u.pathname.indexOf('/todo/beta')===0)return; // the TEST app has its own
   if(/\/sign\.html$/.test(u.pathname))return; // Dec 10: the customer signing page is never the app (and never cached as the app)
   if(u.searchParams.has('swskip'))return; // client-core #36: the app fetches a new version straight from the network before reloading
-  var nav=r.mode==='navigate'||u.pathname===SP||u.pathname===SP+'index.html',key=nav?SP:r;
+  var app=u.pathname===SP||u.pathname===SP+'index.html';if(r.mode==='navigate'&&!app)return; /* Dec 17 bug fix: only the app page itself is saved as the app; other pages go straight to the network */
+  var nav=app,key=nav?SP:r;
   if(!nav&&/\.(png|jpe?g|svg|ico|webp|webmanifest)$|\/pdf(\.worker)?\.min\.js$|\/manifest\.json$/i.test(u.pathname)){ /* icons, pdf.js, manifest: the saved copy at once; refreshed in the background once a day */
     e.respondWith(caches.match(r).then(function(m){function get(){return fetch(r).then(function(res){if(res&&res.ok){var cp=res.clone();caches.open(CACHE).then(function(c){return c.put(r,cp);}).catch(function(){});}return res;});}
       if(m){var age=Date.now()-(Date.parse(m.headers.get('date')||'')||0);if(age>864e5)e.waitUntil(get().catch(function(){}));return m;}

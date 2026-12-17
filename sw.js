@@ -18,6 +18,8 @@ self.addEventListener('notificationclick',function(e){
   var d=e.notification.data||{},f=d.FCM_MSG||{},go=d.go||(f.data&&f.data.go)||'',gt=d.gt||(f.data&&f.data.gt)||'',gm=d.gm||(f.data&&f.data.gm)||'';
   if(!go){try{go=new URL((f.fcmOptions&&f.fcmOptions.link)||(f.notification&&f.notification.click_action)||'x:').searchParams.get('go')||'';}catch(x){}}
   e.stopImmediatePropagation();e.notification.close();e.waitUntil(ncSave(e.notification));
+  /* Dec 17 notifications: opening one notification = that thing is seen – the other notifications about the same thing (same chat / task / estimate) close too */
+  if(/:/.test(go))e.waitUntil(self.registration.getNotifications().then(function(ns){ns.forEach(function(n){var x=n.data||{},y=x.FCM_MSG||{};if((x.go||(y.data&&y.data.go)||'')===go)n.close();});}).catch(function(){}));
   var url=SCOPE+(go?'?go='+encodeURIComponent(go)+(gt?'&gt='+encodeURIComponent(gt):'')+(gm?'&gm='+encodeURIComponent(gm):''):'');
   e.waitUntil(self.clients.matchAll({type:'window',includeUncontrolled:true}).then(function(list){
     for(var i=0;i<list.length;i++){if(list[i].url.indexOf(SCOPE)===0&&'focus' in list[i]){list[i].postMessage({type:'go',go:go,gt:gt,gm:gm});return list[i].focus();}}
@@ -32,7 +34,7 @@ self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(cache
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return /^sam-test-v/.test(k)&&k!==CACHE;}).map(function(k){return caches.delete(k);}));}).catch(function(){}).then(function(){return self.clients.claim();}));}); // old saved copies are removed when the cache name changes (the shared-PDF cache stays)
 // Keep the app on the phone so it opens right away: try the network, but if it is slow (bad signal) show the saved copy after 2 seconds.
 // The network answer still updates the saved copy, and the app reloads itself when a new version is out.
-var CACHE='sam-test-v1';
+var CACHE='sam-test-v2'; /* Dec 17 notifications: bumped with the notification change */
 self.addEventListener('fetch',function(e){
   var r=e.request;if(r.method!=='GET')return;var u=new URL(r.url);
   if(u.origin!==self.location.origin||u.pathname.indexOf(SP)!==0||/version\.json/.test(u.pathname))return;

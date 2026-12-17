@@ -3644,7 +3644,9 @@ function openWeather(town,full){try{navigator.permissions.query({name:'geolocati
   var chips=el('div',{class:'wxchips'},tw.all.map(function(t){var td=tw.today.indexOf(t)>=0&&t!=='Monroe';
     return el('button',{class:'wxchip'+(t===WXSEL?' on':'')+(td?' td':''),'data-t':t,onclick:function(){if(t===WXSEL)return;WXSEL=t;haptic();
       [].forEach.call(chips.children,function(c){c.classList.toggle('on',c.getAttribute('data-t')===t);});show(t);}},t==='Here'?((GEO_HERE&&GEO_HERE.name?GEO_HERE.name.split(',')[0]:'')||(store('sam_herenm')||'').split(',')[0]||T('Here')):t+(td?' •':''));}));
-  openSheet([el('h2',{text:'🌤 '+T('Weather')}),chips,
+  function wxStep(k){var i=tw.all.indexOf(WXSEL),ni=i+k;if(ni<0||ni>=tw.all.length)return;wxGo(tw.all[ni],k>0?'l':'r');} /* Dec 17 (Yossi): change the place on the computer too – ‹ › buttons, mouse drag, arrow keys */
+  var chrow=el('div',{class:'wxchrow'},el('button',{class:'wxarr',type:'button','aria-label':T('Previous place'),onclick:function(){wxStep(-1);}},'‹'),chips,el('button',{class:'wxarr',type:'button','aria-label':T('Next place'),onclick:function(){wxStep(1);}},'›'));
+  openSheet([el('h2',{text:'🌤 '+T('Weather')}),chrow,
     tw.today.length>1?el('div',{class:'muted',style:'margin:0 0 8px;font-size:13px',text:'• '+T('a job there today')}):null,box,
     el('button',{class:'ghost',onclick:function(){closeSheet();}},T('Close'))]);
   setTimeout(function(){var a=chips.querySelector('.on');if(a)a.scrollIntoView({inline:'center',block:'nearest'});},0);
@@ -3653,6 +3655,10 @@ function openWeather(town,full){try{navigator.permissions.query({name:'geolocati
   var sx=0,sy=0,swEl=document.querySelector('#scrim .sheet')||box;swEl.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
   swEl.addEventListener('touchend',function(e){if(e.target.closest&&e.target.closest('.wxchips,.wxhstrip,.wxhours,.wx2hrs,.wx2det'))return; /* Dec 12 (Yossi): swipe anywhere to change the place – but never while swiping the hours */var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.6)return;
     var i=tw.all.indexOf(WXSEL),ni=i+(dx<0?1:-1);if(ni<0||ni>=tw.all.length)return;wxGo(tw.all[ni],dx<0?'l':'r');},{passive:true});
+  {var mx=null,my=0,mdrag=false;swEl.addEventListener('pointerdown',function(e){if(e.pointerType!=='mouse'||e.button!==0||(e.target.closest&&e.target.closest('.wxchrow,.wxhstrip,.wxhours,.wx2hrs,.wx2det')))return;mx=e.clientX;my=e.clientY;mdrag=false;});
+   swEl.addEventListener('pointerup',function(e){if(mx===null)return;var dx=e.clientX-mx,dy=e.clientY-my;mx=null;if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.6)return;mdrag=true;wxStep(dx<0?1:-1);});
+   swEl.addEventListener('click',function(e){if(mdrag){mdrag=false;e.stopPropagation();e.preventDefault();}},true);
+   var wxKey=function(e){if(!box.isConnected){document.removeEventListener('keydown',wxKey);return;}if(/INPUT|TEXTAREA|SELECT/.test((e.target&&e.target.tagName)||''))return;if(e.key==='ArrowLeft'){e.preventDefault();wxStep(-1);}else if(e.key==='ArrowRight'){e.preventDefault();wxStep(1);}};document.addEventListener('keydown',wxKey);}
   function wxGo(t,dir){WXSEL=t;haptic();[].forEach.call(chips.children,function(c){c.classList.toggle('on',c.getAttribute('data-t')===t);});var a=chips.querySelector('.on');if(a)a.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
     box.classList.remove('wxsl','wxsr');void box.offsetWidth;box.classList.add(dir==='l'?'wxsl':'wxsr');show(t);}  function draw(want,d){if(window.WX2!==false)return draw2(want,d); /* Dec 12: Yossi approved the new weather page */draw1(want,d);}
   /* Dec 12 (Yossi): a simpler, cleaner weather page – one big now card, a light hour strip, the week in one card with a temperature bar */

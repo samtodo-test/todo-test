@@ -26,6 +26,14 @@ self.addEventListener('notificationclick',function(e){
     return self.clients.openWindow(url);
   }));
 });
+/* Dec 17 Yossi (Q17): a silent 'close' push – the person saw it on another phone: close the same notifications here and show nothing.
+   Registered before Firebase, so Firebase never handles it (data-only: {kind:'close', close:'[{tag,go}]'}). */
+function swGoOf(n){var d=n.data||{},f=d.FCM_MSG||{};return String(d.go||(f.data&&f.data.go)||'');}
+function swTagHit(tg,go){var p=String(go).split(':'),k=p[0],id=p.slice(1).join(':');if(!id||!tg)return false;if(k==='chat')return tg==='chat-'+id||tg.indexOf(id+'-')===0;if(k==='task')return tg.indexOf(id+'-')===0||tg.indexOf('rem-'+id+'-')===0;if(k==='est')return tg==='est-'+id||tg==='sign-'+id;return false;}
+self.addEventListener('push',function(e){var p=null;try{p=e.data?e.data.json():null;}catch(x){return;}var d=(p&&p.data)||p||{};if(!d||d.kind!=='close')return;
+  e.stopImmediatePropagation();var L=[];try{L=JSON.parse(d.close||'[]')||[];}catch(x){}if(!Array.isArray(L))L=[];
+  e.waitUntil(self.registration.getNotifications().then(function(ns){return Promise.all(ns.map(function(n){var g=swGoOf(n),tg=String(n.tag||'');if(L.some(function(x){return x&&((x.tag&&x.tag===tg)||(x.go&&(x.go===g||swTagHit(tg,x.go))));})){n.close();return ncSave(n);}}));}).catch(function(){})
+    .then(function(){return self.clients.matchAll({type:'window',includeUncontrolled:true});}).then(function(cl){cl.forEach(function(c){c.postMessage({type:'nclose',close:L});});}).catch(function(){}));});
 importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
 firebase.initializeApp({apiKey:"AIzaSyC_2FSwxf4zIPNoT_VGQ5NpgG7-YZ0CiGU",authDomain:"sam-to-do.firebaseapp.com",projectId:"sam-to-do",storageBucket:"sam-to-do.firebasestorage.app",messagingSenderId:"853325320603",appId:"1:853325320603:web:053bfc903ff3ccb4f2513e"});
@@ -34,7 +42,7 @@ self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(cache
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return /^sam-test-v/.test(k)&&k!==CACHE;}).map(function(k){return caches.delete(k);}));}).catch(function(){}).then(function(){return self.clients.claim();}));}); // old saved copies are removed when the cache name changes (the shared-PDF cache stays)
 // Keep the app on the phone so it opens right away: try the network, but if it is slow (bad signal) show the saved copy after 2 seconds.
 // The network answer still updates the saved copy, and the app reloads itself when a new version is out.
-var CACHE='sam-test-v3'; /* Dec 17 bug fix: bumped */ /* Dec 17 notifications: bumped with the notification change */
+var CACHE='sam-test-v4'; /* Dec 17 Yossi: bumped */ /* Dec 17 bug fix: bumped */ /* Dec 17 notifications: bumped with the notification change */
 self.addEventListener('fetch',function(e){
   var r=e.request;if(r.method!=='GET')return;var u=new URL(r.url);
   if(u.origin!==self.location.origin||u.pathname.indexOf(SP)!==0||/version\.json/.test(u.pathname))return;

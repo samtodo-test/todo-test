@@ -159,6 +159,7 @@ html:not(.dark) .jhhp .jhpill{background:#c6e8da!important;color:#0e4f45!importa
 .cbnav{display:flex;align-items:center;gap:8px;background:#d5efe5;border-radius:14px;padding:6px;margin:4px 0 10px}.cbarr{width:44px;height:44px;border:0;border-radius:12px;background:#e8f5ef;font-size:24px;color:#2f5d50}.cbwk{flex:1;text-align:center}.cbwk small{display:block;color:#2f5d50}
 .cbmiss{background:#fff4d6;color:#6b4e00;border-radius:14px;padding:10px 12px;margin:0 0 10px;font-size:14px}.cbcrew{background:#d5efe5;border-radius:16px;padding:10px;margin:0 0 12px}.cbch b{font-size:17px;display:block}.cbch small{color:#2f5d50}.cbday{background:#e8f5ef;border-radius:12px;padding:8px;margin:8px 0 0}.cbday.zero{opacity:.7}.cbdh{display:flex;align-items:center;gap:8px}.cbdn{flex:1;min-width:0}.cbdn small{display:block;color:#2f5d50;font-size:12px}
 .cbstep{display:flex;align-items:center;gap:4px}.cbstep button{width:38px;height:38px;border:0;border-radius:10px;background:#d5efe5;font-size:22px;color:#2f5d50}.cbn{min-width:26px;text-align:center;font-size:18px}.cbotl{width:62px}.cbotl small{margin:0 0 2px!important;font-size:11px}.cbot2{padding:6px!important;text-align:center}.cbtx{margin-top:6px;font-size:14px}.cbsub{margin-top:8px;font-weight:700;color:#2f5d50;font-size:14px}.cbtot{font-size:20px;font-weight:800;text-align:right;margin:8px 2px}.cbfoot{display:grid;gap:6px;margin-top:12px} /* Dec 16 crew invoice */
+.cbmk{width:100%;min-height:54px;font-size:17px!important;margin:8px 0!important}
 </style>
 <style>:root{color-scheme:only light;--bg:#F4FBF8;--card:#fff;--ink:#1D2125;--muted:#4E6D66;--line:#DCE7E3;--acc:#1B8F7B;--ok:#1B8F7B;--half:#5FBFA9;--red:#D9342B;--navy:#10294A;--mint:#14876a} /* the one set of app colors (mint); red only for real warnings */*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body,html{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}button{font:inherit;color:inherit;border:0;background:0 0;cursor:pointer}.top{display:flex;justify-content:space-between;align-items:center}.brand{font-size:11px;letter-spacing:.14em;font-weight:800;color:var(--acc)}.hl{display:flex;align-items:center;gap:12px}.badge{height:58px;width:auto;display:block}.login h1{text-align:center}.login>.muted{text-align:center}.title{font-weight:800}.right{display:flex;align-items:center;gap:10px}.sync{font-size:12px;color:var(--muted)}.me{background:#e6f2ee;color:var(--ink);padding:8px 12px;border-radius:999px;font-weight:600}.tabs{display:flex;background:#fff;border-bottom:1px solid var(--line);position:sticky;z-index:2}.tab{flex:1;border-radius:12px;background:#e6f2ee;color:var(--ink);font-weight:700;display:flex;justify-content:center;align-items:center}.tab.on{background:var(--acc);color:#fff}
 .tkh{display:flex;align-items:center;gap:12px;margin:2px 14px 6px;font-size:24px;font-weight:900;color:#0b2f29;letter-spacing:-.2px}
@@ -2927,6 +2928,7 @@ function cbCfg(job){var x=jobX(job).cb;return x&&x.crews&&x.crews.length?x:null;
 function cbCrews(){return ((S.steady&&S.steady.crews)||[]).filter(function(c){return c.active!=='0';});}
 function cbD(s,n){var d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
 function cbSun(s){var d=new Date(s+'T12:00:00');return cbD(s,-d.getDay());}
+function cbWd(s){return new Date(s+'T12:00:00').toLocaleDateString(LANG==='es'?'es':'en-US',{weekday:'short'});}
 function cbMD(s){var d=new Date(s+'T12:00:00');return (d.getMonth()+1)+'/'+d.getDate();}
 function cbMDY(s){var d=new Date(s+'T12:00:00');return String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+'/'+d.getFullYear();}
 var CB_EXC='Site labor supporting the excavation contractor, including hand digging, assisting equipment operators, and other tasks as directed on site';
@@ -2937,7 +2939,7 @@ function cbSetup(job,then){var j=jobOf(job);if(!j)return;var old=jobX(job).cb||n
     var box=el('div',{class:'cbset'},el('label',{class:'cbchk'},on,el('b',{text:c.name})),el('div',{class:'cbgrid'},el('label',{},el('small',{text:T('Line name')}),ti),el('label',{},el('small',{text:T('$ per man per day')}),ra)),el('label',{},el('small',{text:T('Same text every week (optional)')}),fx));
     function sh(){box.classList.toggle('off',!on.checked);}on.addEventListener('change',sh);sh();return {c:c,on:on,ti:ti,ra:ra,fx:fx,box:box};});
   var ot=el('input',{class:'in',inputmode:'decimal',maxlength:'7',value:String(old?old.ot:50)}),err=el('div',{class:'err'});
-  var save=el('button',{class:'btn',type:'button',onclick:function(){var cr=rows.filter(function(r){return r.on.checked;}).map(function(r){return {crew:r.c.id,title:r.ti.value.trim(),rate:mNum(r.ra.value),fixed:r.fx.value.trim()};});
+  var save=el('button',{class:'cbtn invbtn cbmk',type:'button',onclick:function(){var cr=rows.filter(function(r){return r.on.checked;}).map(function(r){return {crew:r.c.id,title:r.ti.value.trim(),rate:mNum(r.ra.value),fixed:r.fx.value.trim()};});
     if(!cr.length){err.textContent=T('Pick at least one crew');return;}if(cr.some(function(c){return !(c.rate>0);})||!(mNum(ot.value)>=0)){err.textContent=T('Check the prices');return;}
     save.disabled=true;jobXSave(job,{cb:{crews:cr,ot:mNum(ot.value)}},T('Saved')).then(function(){closeSheet(true,true);if(then)then();},function(){save.disabled=false;});}},'✓ '+T('Save'));
   openSheet([el('h2',{text:T('Bill by crew days')}),el('p',{class:'muted',text:j.name+' – '+T('the app adds up the crew leaders\' reports each week. You can change any day before you make the invoice.')})].concat(rows.length?rows.map(function(r){return r.box;}):[el('p',{class:'empty',text:T('No steady crews yet')})]).concat([el('label',{class:'cbot'},el('small',{text:T('Overtime – $ per hour (both crews)')}),ot),err,save,
@@ -2946,7 +2948,7 @@ function cbInvoice(job,wk){var j=jobOf(job),cfg=cbCfg(job);if(!j||!cfg){invSheet
   wk=wk||cbD(cbSun(today()),-7);var to=cbD(wk,6),M={},LOAD={};sheetFull();
   var body=el('div',{},skel(4)),err=el('div',{class:'err'});
   var nav=el('div',{class:'cbnav'},el('button',{class:'cbarr',type:'button',onclick:function(){closeSheet(true,true);cbInvoice(job,cbD(wk,-7));}},'‹'),el('div',{class:'cbwk'},el('b',{text:cbMD(wk)+' – '+cbMD(to)+', '+to.slice(0,4)}),el('small',{text:T('Week')+' · '+T('Sun – Sat')})),el('button',{class:'cbarr',type:'button',onclick:function(){if(cbD(wk,7)>today())return;closeSheet(true,true);cbInvoice(job,cbD(wk,7));}},'›'));
-  openSheet([el('h2',{text:'🧾 '+T('Crew invoice')}),el('p',{class:'muted',style:'margin:-6px 0 8px',text:j.name+(j.customer?' · '+j.customer:'')}),nav,body,err,
+  openSheet([el('h2',{text:'🧾 '+T('Crew invoice')}),el('p',{class:'muted',style:'margin:-6px 0 8px',text:j.name+(j.customer&&j.customer.toLowerCase()!==j.name.toLowerCase()?' · '+j.customer:'')}),nav,body,err,
     el('div',{class:'cbfoot'},el('button',{class:'btn ghost',type:'button',onclick:function(){closeSheet(true,true);cbSetup(job,function(){cbInvoice(job,wk);});}},'⚙ '+T('Crew billing settings')),el('button',{class:'btn ghost',type:'button',onclick:function(){closeSheet(true,true);invSheet({job:job,noCb:1});}},T('Regular invoice instead')))]);
   var crews=cfg.crews.map(function(c){var s=cbCrews().filter(function(z){return z.id===c.crew;})[0];return Object.assign({name:s?s.name:c.title},c);});
   Promise.all(crews.map(function(c){return call('reportsRange',{crew:c.crew,from:wk,to:to}).then(function(r){return (r&&r.reports)||[];},function(){LOAD[c.crew]=1;return [];});})).then(function(R){
@@ -2959,20 +2961,20 @@ function cbInvoice(job,wk){var j=jobOf(job),cfg=cbCfg(job);if(!j||!cfg){invSheet
   var totEl,mkB;
   function paint(){body.innerHTML='';var miss=[];
     crews.forEach(function(c){var L=M[c.crew]||[];if(LOAD[c.crew])miss.push(c.name+': '+T('could not load the reports'));
-      L.forEach(function(x){var wd=new Date(x.d+'T12:00:00').getDay();if(!x.rep&&wd>=1&&wd<=5&&x.d<=today())miss.push(c.name+' – '+dayName(x.d)+' '+cbMD(x.d)+': '+T('no report'));});
+      L.forEach(function(x){var wd=new Date(x.d+'T12:00:00').getDay();if(!x.rep&&wd>=1&&wd<=5&&x.d<=today())miss.push(c.name+' – '+cbWd(x.d)+' '+cbMD(x.d)+': '+T('no report'));});
       var card=el('div',{class:'cbcrew'},el('div',{class:'cbch'},el('b',{text:c.name}),el('small',{text:c.title+' · '+mUsd(c.rate)+' '+T('per man per day')})));
       L.forEach(function(x){var wd=new Date(x.d+'T12:00:00').getDay();if((wd===0||wd===6)&&!x.n&&!x.rep)return;
         var nE=el('b',{class:'cbn',text:String(x.n)}),otI=el('input',{class:'in cbot2',inputmode:'decimal',maxlength:'4',value:x.ot?String(x.ot):'',placeholder:'0'});
         otI.addEventListener('input',function(){x.ot=Math.max(0,Math.min(24,mNum(otI.value)));sum();});
         var st=el('div',{class:'cbstep'},el('button',{type:'button',onclick:function(){if(x.n>0){x.n--;nE.textContent=x.n;row.classList.toggle('zero',!x.n);sum();}}},'−'),nE,el('button',{type:'button',onclick:function(){if(x.n<60){x.n++;nE.textContent=x.n;row.classList.toggle('zero',!x.n);sum();}}},'+'));
         var tx=c.fixed?null:el('textarea',{class:'in cbtx',rows:'2',maxlength:'1200',placeholder:T('Work done that day')});if(tx){tx.value=x.t;tx.addEventListener('input',function(){x.t=tx.value.trim();});}
-        var row=el('div',{class:'cbday'+(x.n?'':' zero')},el('div',{class:'cbdh'},el('div',{class:'cbdn'},el('b',{text:dayName(x.d)+' '+cbMD(x.d)}),el('small',{text:x.nowork?T('No work that day'):(x.rep?T('Men'):T('No report'))})),st,el('label',{class:'cbotl'},el('small',{text:T('OT hrs')}),otI)),tx);
+        var row=el('div',{class:'cbday'+(x.n?'':' zero')},el('div',{class:'cbdh'},el('div',{class:'cbdn'},el('b',{text:cbWd(x.d)+' '+cbMD(x.d)}),el('small',{text:x.nowork?T('No work that day'):(x.rep?T('Men'):T('No report'))})),st,el('label',{class:'cbotl'},el('small',{text:T('OT hrs')}),otI)),tx);
         card.appendChild(row);});
       card.appendChild(el('div',{class:'cbsub','data-c':c.crew}));body.appendChild(card);});
     if(miss.length)body.insertBefore(el('div',{class:'cbmiss'},el('b',{text:'⚠ '+T('Check these days')}),el('div',{},miss.map(function(m){return el('div',{text:m});}))),body.firstChild);
     var dt=el('input',{class:'in',type:'date',value:today()});body.appendChild(el('label',{class:'cbdate'},el('small',{text:T('Invoice date')}),dt));
     totEl=el('div',{class:'cbtot'});body.appendChild(totEl);
-    mkB=el('button',{class:'btn',type:'button',onclick:function(){var L=lines(),a=Math.round(L.reduce(function(s,x){return s+x.a;},0)*100)/100;if(!L.length){err.textContent=T('Nothing to bill this week');return;}
+    mkB=el('button',{class:'cbtn invbtn cbmk',type:'button',onclick:function(){var L=lines(),a=Math.round(L.reduce(function(s,x){return s+x.a;},0)*100)/100;if(!L.length){err.textContent=T('Nothing to bill this week');return;}
       mkB.disabled=true;mkB.textContent=T('Making the invoice…');err.textContent='';
       call('invMake',{job:job,wk:wk,mode:'custom',amount:a,due:dt.value||today(),date:dt.value||today(),desc:'Labor – '+cbMDY(wk)+' to '+cbMDY(to),lines:L}).then(function(r){if(r.money){MONEY=r.money;MONEY_AT=Date.now();}try{if(r.inv&&INVALL){INVALL.unshift(Object.assign({est:'',job:job},r.inv));INVALL_T=0;}}catch(x){}invDone(Object.assign({},r.inv,{mFail:!!r.moneyFail}),null);},function(e){mkB.disabled=false;sum();err.textContent=errText(e);});}});
     body.appendChild(mkB);sum();}
@@ -4079,7 +4081,7 @@ function openPinChange(){if(vaBlock())return;
 }
 // ---------- Notifications open the right screen ----------
 // Auto-update: when the app comes back on screen, check if a newer version is out and reload into it (never while something is open).
-var BUILD='202612170343',lastUpd=0;
+var BUILD='202612170347',lastUpd=0;
 function checkUpdate(force){if(!force&&Date.now()-lastUpd<120000)return;lastUpd=Date.now();
   fetch('version.json?x='+Date.now(),{cache:'no-store'}).then(function(r){return r.json();}).then(function(v){
     if(!v||!v.v||v.v===BUILD)return;

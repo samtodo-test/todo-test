@@ -8304,7 +8304,7 @@ function iosInstallCard(){
 function inviteMsg(c){
   return 'Hola '+c.name+' 👋\nEsta es la app de SAM Construction para ver tus trabajos:\n'+APP_LINK+'\n\n'+
     '📱 Android: ábrela en Chrome y toca "📲 Instalar".\n🍎 iPhone: ábrela en Safari, toca Compartir ⬆️ y "Agregar a inicio".\n\n'+
-    'Entrar: toca "👷 Estoy en la cuadrilla" y pon tu PIN: '+(c.pin||'(te lo da Yossi)')+'\nDespués toca "Permitir" para recibir avisos de tus trabajos.\n¡Gracias!';
+    'Entrar: escribe tu número de teléfono'+(c.phone?' ('+fmtPh(String(c.phone).replace(/\D/g,'').slice(-10))+')':'')+' y después tu PIN de 4 números: '+(c.pin||'(te lo da la oficina)')+'\nLa próxima vez puedes entrar con tu huella.\nDespués toca "Permitir" para recibir avisos de tus trabajos.\n¡Gracias!'; /* Dec 17 (Yossi): the new sign-in – phone number + PIN (no more "Estoy en la cuadrilla") */
 }
 // Send the app (link + PIN + install steps in Spanish) by WhatsApp or text message.
 function openSendApp(c,back){

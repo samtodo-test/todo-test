@@ -38,11 +38,19 @@ importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js
 importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
 firebase.initializeApp({apiKey:"AIzaSyC_2FSwxf4zIPNoT_VGQ5NpgG7-YZ0CiGU",authDomain:"sam-to-do.firebaseapp.com",projectId:"sam-to-do",storageBucket:"sam-to-do.firebasestorage.app",messagingSenderId:"853325320603",appId:"1:853325320603:web:053bfc903ff3ccb4f2513e"});
 firebase.messaging();
-self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(caches.open(CACHE).then(function(c){return c.match(SP).then(function(have){if(have)return;return fetch(SCOPE,{cache:'no-cache',credentials:'same-origin'}).then(function(r){if(r&&r.ok)return c.put(SP,r);});});}).catch(function(){}));});
+/* Dec 17 speed: the app is in parts (index.html + app.js + es.js + wn.js, each with ?v=<its own version>). A page is saved only together with its app.js and es.js,
+   so the saved app always opens with no signal. These files never change under the same ?v=, so the saved copy is used at once. */
+var ASSET_RE=/(?:app|es|wn)\.js\?v=[0-9a-z]+/g;
+function assetsOf(tx,all){return (String(tx).match(ASSET_RE)||[]).filter(function(u,i,a){return a.indexOf(u)===i&&(all||!/^wn\./.test(u));}).map(function(u){return SCOPE+u;});}
+var INFL={}; /* one download per file, even when the page and the saving ask for it at the same moment */
+function getAsset(c,url){if(INFL[url])return INFL[url];var p=INFL[url]=c.match(url,{ignoreVary:true}).then(function(m){if(m)return;return fetch(url,{credentials:'same-origin'}).then(function(r){if(!r||!r.ok)throw new Error('asset '+url);return c.put(url,r);});});p.then(function(){delete INFL[url];},function(){delete INFL[url];});return p;}
+function saveAssets(c,tx){return Promise.all(assetsOf(tx).map(function(url){return getAsset(c,url);}));}
+function dropOldAssets(c,keep){return c.keys().then(function(ks){return Promise.all(ks.filter(function(k){return /\/(app|es|wn)\.js\?v=/.test(k.url)&&keep.indexOf(k.url)<0;}).map(function(k){return c.delete(k);}));}).catch(function(){});}
+self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(caches.open(CACHE).then(function(c){return c.match(SP).then(function(have){if(have)return have.text().then(function(tx){return saveAssets(c,tx);});return fetch(SCOPE,{cache:'no-cache',credentials:'same-origin'}).then(function(r){if(r&&r.ok){var cp=r.clone();return r.text().then(function(tx){return saveAssets(c,tx).then(function(){return c.put(SP,cp);});});}});});}).catch(function(){}));});
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return /^sam-test-v/.test(k)&&k!==CACHE;}).map(function(k){return caches.delete(k);}));}).catch(function(){}).then(function(){return self.clients.claim();}));}); // old saved copies are removed when the cache name changes (the shared-PDF cache stays)
 // Keep the app on the phone so it opens right away: try the network, but if it is slow (bad signal) show the saved copy after 2 seconds.
 // The network answer still updates the saved copy, and the app reloads itself when a new version is out.
-var CACHE='sam-test-v4'; /* Dec 17 Yossi: bumped */ /* Dec 17 bug fix: bumped */ /* Dec 17 notifications: bumped with the notification change */
+var CACHE='sam-test-v5'; /* Dec 17 speed: the app is in parts now */ /* Dec 17 Yossi: bumped */ /* Dec 17 bug fix: bumped */ /* Dec 17 notifications: bumped with the notification change */
 self.addEventListener('fetch',function(e){
   var r=e.request;if(r.method!=='GET')return;var u=new URL(r.url);
   if(u.origin!==self.location.origin||u.pathname.indexOf(SP)!==0||/version\.json/.test(u.pathname))return;
@@ -51,11 +59,16 @@ self.addEventListener('fetch',function(e){
   if(u.searchParams.has('swskip'))return; // client-core #36: the app fetches a new version straight from the network before reloading
   var app=u.pathname===SP||u.pathname===SP+'index.html';if(r.mode==='navigate'&&!app)return; /* Dec 17 bug fix: only the app page itself is saved as the app; other pages go straight to the network */
   var nav=app,key=nav?SP:r;
+  if(!nav&&/\/(app|es|wn)\.js$/.test(u.pathname)&&u.searchParams.has('v')){ /* Dec 17 speed: app.js / es.js / wn.js – the saved copy at once (a new version has a new ?v=) */
+    e.respondWith(caches.open(CACHE).then(function(c){return c.match(r,{ignoreVary:true}).then(function(m){if(m)return m;return getAsset(c,u.href).then(function(){return c.match(u.href,{ignoreVary:true});}).then(function(m2){return m2||fetch(r);});});}).catch(function(){return fetch(r);}));return;}
   if(!nav&&/\.(png|jpe?g|svg|ico|webp|webmanifest)$|\/pdf(\.worker)?\.min\.js$|\/manifest\.json$/i.test(u.pathname)){ /* icons, pdf.js, manifest: the saved copy at once; refreshed in the background once a day */
     e.respondWith(caches.match(r).then(function(m){function get(){return fetch(r).then(function(res){if(res&&res.ok){var cp=res.clone();caches.open(CACHE).then(function(c){return c.put(r,cp);}).catch(function(){});}return res;});}
       if(m){var age=Date.now()-(Date.parse(m.headers.get('date')||'')||0);if(age>864e5)e.waitUntil(get().catch(function(){}));return m;}
       return get();}).catch(function(){return fetch(r);}));return;}
-  var net=(nav?fetch(u.origin+u.pathname,{cache:'no-cache',credentials:'same-origin'}):fetch(r)).then(function(res){if(res&&res.ok){var cp=res.clone();e.waitUntil(caches.open(CACHE).then(function(c){return c.match(key).then(function(old){var vo=function(x){return x&&x.headers?(x.headers.get('etag')||x.headers.get('last-modified')||''):'';},a=vo(old),b=vo(cp);if(a&&b&&a===b)return;return c.put(key,cp);});}));}return res;}); /* client-core #48: the same file is not written again */
+  var net=(nav?fetch(u.origin+u.pathname,{cache:'no-cache',credentials:'same-origin'}):fetch(r)).then(function(res){if(res&&res.ok){var cp=res.clone(),ct=nav?res.clone():null;e.waitUntil(caches.open(CACHE).then(function(c){return c.match(key).then(function(old){var vo=function(x){return x&&x.headers?(x.headers.get('etag')||x.headers.get('last-modified')||''):'';},a=vo(old),b=vo(cp);if(a&&b&&a===b)return;
+      if(!nav)return c.put(key,cp);
+      /* Dec 17 speed: the new page is saved only after its app.js / es.js are saved; the parts of this page and the one before are kept, older ones are removed */
+      return Promise.all([ct.text(),old?old.text():'']).then(function(t){return saveAssets(c,t[0]).then(function(){return c.put(key,cp);}).then(function(){return dropOldAssets(c,assetsOf(t[0],1).concat(assetsOf(t[1],1)));});});}).catch(function(){});}));}return res;}); /* client-core #48: the same file is not written again */
   e.waitUntil(net.catch(function(){}));
   var saved=caches.match(key);
   e.respondWith(new Promise(function(done){var over=false;function give(x){if(!over&&x){over=true;done(x);}}

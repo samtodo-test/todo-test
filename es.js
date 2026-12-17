@@ -6652,5 +6652,13 @@ ES_SET({
 "Write the work first":"Escribe el trabajo primero",
 "The app opens faster":"La app abre más rápido",
 "The app now loads in parts: the Spanish words load only on Spanish phones, and these What's new cards only when you open them. Phones open the app faster – most of all the workers' cheaper phones.":"La app ahora se carga por partes: las palabras en español solo se cargan en los teléfonos en español, y estas novedades solo cuando las abres. Los teléfonos abren la app más rápido – sobre todo los teléfonos más sencillos de los trabajadores.",
-"Close the app and open it again – it opens faster now":"Cierra la app y ábrela otra vez – ahora abre más rápido"
+"Close the app and open it again – it opens faster now":"Cierra la app y ábrela otra vez – ahora abre más rápido",
+"Mark as sent (sent another way)":"Marcar como enviado (enviado de otra forma)",
+"Print the PDF":"Imprimir el PDF",
+"Delete this job?":"¿Borrar este trabajo?",
+"Yes, delete the job":"Sí, borrar el trabajo",
+"Tap the ⋮ at the top":"Toca los ⋮ arriba",
+"Open a finished estimate and tap the ⋮ at the top":"Abre un presupuesto terminado y toca los ⋮ arriba",
+"Fewer buttons: the ⋮ menu":"Menos botones: el menú ⋮",
+"Three busy screens are cleaner. Buttons you rarely use moved into the ⋮ (3 dots) at the top: on an estimate – Mark as sent and Print the PDF; on a job page – Delete job (it now asks Yes or Cancel); in Payroll – the accountant's spreadsheet (CSV) and Last year. Tap outside the menu or the phone's Back to close it.":"Tres pantallas llenas ahora están más limpias. Los botones que casi no usas pasaron a los ⋮ (3 puntos) arriba: en un presupuesto – Marcar como enviado e Imprimir el PDF; en la página de un trabajo – Borrar trabajo (ahora pregunta Sí o Cancelar); en Nómina – la hoja de cálculo para el contador (CSV) y el año pasado. Toca fuera del menú o el botón Atrás del teléfono para cerrarlo."
 });

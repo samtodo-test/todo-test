@@ -608,7 +608,7 @@ function syncHist(){
     else{history.replaceState(Object.assign({},st,{y:NAV_Y}),'');s.d=(st.d||1)+1;s.from=st.k;history.pushState(s,'');}
     st=s;
   }
-  else{s.d=st.d;s.from=st.from;s.sheet=st.sheet;s.viewer=st.viewer;s.rd=st.rd;s.sub=st.sub;s.seg=st.seg;var ny=function(o){return JSON.stringify(Object.assign({},o,{y:0}));};if(ny(s)!==ny(st))history.replaceState(s,'');else s=st;st=s;} /* client-core #49: no history write when nothing changed (iPhone allows only 100 per 10 s) */  // same screen: just keep tab/day current
+  else{s.d=st.d;s.from=st.from;s.km=st.km;s.sheet=st.sheet;s.viewer=st.viewer;s.rd=st.rd;s.sub=st.sub;s.seg=st.seg;var ny=function(o){return JSON.stringify(Object.assign({},o,{y:0}));};if(ny(s)!==ny(st))history.replaceState(s,'');else s=st;st=s;} /* client-core #49: no history write when nothing changed (iPhone allows only 100 per 10 s) */  // same screen: just keep tab/day current
   navRepl=false;
   if(sh&&!st.sheet&&!st.viewer){st=Object.assign({},st,{sheet:1,rd:RET.length,sub:0});history.pushState(st,'');}
   else if(sh&&st.sheet&&!st.viewer&&!st.sub&&(st.rd||0)<RET.length){st=Object.assign({},st,{rd:RET.length});history.pushState(st,'');} // one more step inside (chat → task → chat): its own Back step, pushed while the finger is on the screen
@@ -630,6 +630,7 @@ function navBack(parent,fallback){var st=history.state||{};
   navRepl=true;fallback();}
 window.addEventListener('popstate',function(e){
   if(navOwn>0){navOwn--;syncHist.at=0;syncHist();return;}                 // our own history.back()
+  if(KM_OPEN){kmClose(true);queueHist();return;}                          // Dec 17: a ⋮ menu is open → Back closes only the menu
   if(document.querySelector('#fpin,#wgate')){queueHist();return;} // PIN screen / turn-on-notifications screen: Back stays on it (never leaves the app)
   if(document.getElementById('fptest')){FPTEST=null;fpTestClose();queueHist();return;} // Test Forgot PIN screen: Back = its own Back button
   var wtc=document.querySelector('.wtcam');if(wtc){var wts=wtc.querySelector('.wtb.stop');if(wts)wts.click();else{wtc.remove();document.documentElement.classList.remove('wtcamon');}queueHist();return;} /* Dec 17 bug fix: Back while filming a walkthrough stops the filming (the video is kept) instead of changing the page underneath */
@@ -1223,6 +1224,27 @@ function ddEnhance(sel){if(sel._dd||sel.multiple||sel.closest('.ddoff'))return;s
   document.addEventListener('click',function(e){if(DD_OPEN&&!DD_OPEN.m.contains(e.target))ddClose();},true);
   window.addEventListener('scroll',function(e){if(DD_OPEN&&!(e.target&&e.target.nodeType===1&&DD_OPEN.m.contains(e.target)))ddClose();},true);
   window.addEventListener('resize',ddClose);window.addEventListener('popstate',ddClose);document.addEventListener('keydown',function(e){if(e.key==='Escape')ddClose();});}catch(e){}})();
+/* ===== Dec 17 (Yossi approved ⋮ v2): a small ⋮ menu INSIDE the app for rarely used buttons (Estimate: Mark as sent, Print · Job: Delete job · Payroll: CSV, Last year).
+   Closes on a tap outside and on the phone's Back (Back closes only the menu – never the page or the app). ===== */
+var KM_OPEN=null,KM_DOTS='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="5" r="2.1" fill="currentColor"/><circle cx="12" cy="12" r="2.1" fill="currentColor"/><circle cx="12" cy="19" r="2.1" fill="currentColor"/></svg>';
+var KM_IC=(function(){var w=function(d){return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';};
+  return {print:w('<path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/>'),check:w('<path d="M20 6 9 17l-5-5"/>'),
+    trash:w('<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>'),dl:w('<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>'),
+    cal:w('<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>')};})();
+function kmBtn(items,cls){var b=el('button',{type:'button',class:'kmbtn'+(cls?' '+cls:''),'aria-label':T('More options'),title:T('More options'),'aria-haspopup':'menu','aria-expanded':'false',html:KM_DOTS});
+  b.onclick=function(ev){ev.preventDefault();ev.stopPropagation();if(KM_OPEN&&KM_OPEN.b===b){kmClose();return;}kmOpen(b,typeof items==='function'?items():items);};return b;}
+function kmOpen(b,list){kmClose();list=(list||[]).filter(Boolean);if(!list.length)return;
+  var sc=el('div',{class:'kmscrim',onclick:function(e){e.preventDefault();e.stopPropagation();kmClose();}}),m=el('div',{class:'kmenu',role:'menu'});
+  list.forEach(function(it){m.appendChild(el('button',{type:'button',role:'menuitem',class:'kmopt'+(it.red?' red':''),onclick:function(e){e.preventDefault();e.stopPropagation();kmClose();setTimeout(it.fn,30);}},(function(){var sv=it.svg||icoSvg(it.ico||'');return sv?el('span',{class:'kmi','aria-hidden':'true',html:sv}):el('span',{class:'kmi','aria-hidden':'true',text:it.ico||''});})(),el('span',{class:'kmt',text:it.t})));});
+  document.body.appendChild(sc);document.body.appendChild(m);
+  var r=b.getBoundingClientRect(),vw=window.innerWidth,w=Math.min(vw-16,290);m.style.width=w+'px';m.style.left=Math.max(8,Math.min(r.right-w,vw-w-8))+'px';
+  var h=m.offsetHeight,top=r.bottom+4;if(top+h>window.innerHeight-8)top=Math.max(8,r.top-4-h);m.style.top=top+'px';
+  KM_OPEN={m:m,sc:sc,b:b,h:0,w0:vw};b.setAttribute('aria-expanded','true');
+  try{history.pushState(Object.assign({},history.state||{},{km:1}),'');KM_OPEN.h=1;}catch(e){}
+  try{m.querySelector('.kmopt').focus({preventScroll:true});}catch(e){}}
+function kmClose(fromBack){if(!KM_OPEN)return false;var k=KM_OPEN;KM_OPEN=null;try{k.m.remove();k.sc.remove();}catch(e){}try{k.b.setAttribute('aria-expanded','false');}catch(e){}
+  if(!fromBack&&k.h){navOwn++;history.back();}return true;}
+(function(){try{document.addEventListener('keydown',function(e){if(e.key==='Escape'&&KM_OPEN)kmClose();});window.addEventListener('resize',function(){if(KM_OPEN&&Math.abs(window.innerWidth-(KM_OPEN.w0||window.innerWidth))>40)kmClose();});}catch(e){}})();
 /* sel.value set by code after the button is made: keep the button text right */
 (function(){try{var d=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value');Object.defineProperty(HTMLSelectElement.prototype,'value',{configurable:true,get:function(){return d.get.call(this);},set:function(v){d.set.call(this,v);if(this._ddSync)this._ddSync();}});
   var di=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'selectedIndex');Object.defineProperty(HTMLSelectElement.prototype,'selectedIndex',{configurable:true,get:function(){return di.get.call(this);},set:function(v){di.set.call(this,v);if(this._ddSync)this._ddSync();}});}catch(e){}})();
@@ -7738,13 +7760,15 @@ function openPayroll(){sheetFull();var ws=weekStart(today()),y=today().slice(0,4
         el('span',{class:'muted',text:T('Made')+' '+(p.at?dateLabel(new Date(p.at).toLocaleDateString('en-CA',{timeZone:'America/New_York'})):'')+(p.by&&p.by!=='auto'?' · '+nameOf(p.by):p.by==='auto'?' · '+T('every Sunday'):'')}))));});},
     function(e){past.innerHTML='';past.appendChild(el('p',{class:'empty',text:'❗ '+errText(e)}));});}
   var pBack=rpBack(function(){openReports(REPWS);});
-  openSheet([el('button',{class:'backlink',onclick:pBack},'‹ '+T('Reports')),el('h2',{text:'💵 '+T('Payroll')}),fixB,chk,
+  /* Dec 17 (Yossi approved ⋮ v2): ⋮ next to the Payroll title holds the once-a-year ones – the accountant's spreadsheet (CSV) and Last year */
+  var csvGo=function(){if(!fi.value||!ti.value||ti.value<fi.value){toast(T('Pick a start date and an end date after it'));return;}toast(T('Getting it ready…'));payCsv(fi.value,ti.value,el('b'));};
+  var pkm=kmBtn(function(){return [{svg:KM_IC.dl,t:T('Spreadsheet for the accountant (CSV)'),fn:csvGo},{svg:KM_IC.cal,t:T('Last year')+' '+(+y-1),fn:function(){var d=el('b');mk((+y-1)+'-01-01',(+y-1)+'-12-31',d,d);}}];},'paykm');
+  openSheet([el('button',{class:'backlink',onclick:pBack},'‹ '+T('Reports')),el('div',{class:'kmh2'},el('h2',{text:'💵 '+T('Payroll')}),pkm),fixB,chk,
     el('div',{class:'lbl',text:T('Make a payroll PDF')}),
     el('div',{class:'payqs'},qb(T('This week'),dateLabel(ws)+' – '+dateLabel(addDays(ws,6)),ws,addDays(ws,6)),qb(T('Last week'),dateLabel(addDays(ws,-7))+' – '+dateLabel(addDays(ws,-1)),addDays(ws,-7),addDays(ws,-1)),
-      qb(T('This year')+' '+y,T('Jan 1 – today'),y+'-01-01',today()),qb(T('Last year')+' '+(+y-1),T('Jan 1 – Dec 31'),(+y-1)+'-01-01',(+y-1)+'-12-31')),
+      qb(T('This year')+' '+y,T('Jan 1 – today'),y+'-01-01',today())),
     el('div',{class:'lbl',text:T('Or pick the dates')}),el('div',{class:'wigrid'},el('label',{class:'wilab'},el('span',{text:T('From')}),fi),el('label',{class:'wilab'},el('span',{text:T('To')}),ti)),
     el('button',{class:'primary',onclick:function(){if(!fi.value||!ti.value||ti.value<fi.value){toast(T('Pick a start date and an end date after it'));return;}mk(fi.value,ti.value,this);}},'📄 '+T('Make PDF')),
-    el('button',{class:'cbtn',onclick:function(){if(!fi.value||!ti.value||ti.value<fi.value){toast(T('Pick a start date and an end date after it'));return;}payCsv(fi.value,ti.value,this);}},'⬇ '+T('Spreadsheet for the accountant (CSV)')),
     el('div',{class:'lbl',style:'margin-top:16px',text:T('Payroll PDFs made before')}),past,
     el('button',{class:'ghost',onclick:pBack},'‹ '+T('Back'))]);
   loadPast();payFixBox(fixB,addDays(ws,-14),addDays(ws,6));}
@@ -9600,7 +9624,7 @@ function qbDoc(kind,id,q,name,get){var key='qbpdf_'+kind+'_'+id+'_'+(q.pdf||q.id
   file().catch(function(){});
   return {open:function(){if(S.vids[key])pdfFull(o);else need(function(){pdfFull(o);})();},share:function(){if(EPF[key]&&EPF[key].f)estPdfGo(o);else need(function(){estPdfGo(o);})();},print:function(){if(EPF[key]&&EPF[key].f)estPdfGo(o,true);else need(function(){estPdfGo(o,true);})();}};}
 function estDocs(e,f,sgGo){var out=[],va=S.viewAs,id=e.id,tot=estMoney(invEstTotal(e)),q=qbJ(e.qbo),inQ=!!(q.id&&!q.deleted),st=null,canEd=!va&&!!(e.lines||estAskBox(e));  function seen(k,i,since){var d=el('div',{class:'signst'});signInfoLoad(k,i,d,since);return d;}
-  /* 1 */ out.push(docCard({icon:'📄',title:T('SAM Works estimate')+(e.num?' #'+e.num:''),sub:tot+' · '+T('tap to open'),pill:f.signed?T('Signed'):'',ok:1,info:inQ||va?null:seen('est',id,e.pdfAt),open:function(){if(estEdOf(e))estPdfGo(e);else pdfFull(e);},btns:[['⇪','Share',function(){estPdfGo(e);}],['🖨','Print',function(){estPdfGo(e,true);}],canEd&&!e.lines?['✎','Edit',function(){estEditOpen(e);}]:null]})); /* Dec 16: with lines, Change the estimate is the one button */
+  /* 1 */ out.push(docCard({icon:'📄',title:T('SAM Works estimate')+(e.num?' #'+e.num:''),sub:tot+' · '+T('tap to open'),pill:f.signed?T('Signed'):'',ok:1,info:inQ||va?null:seen('est',id,e.pdfAt),open:function(){if(estEdOf(e))estPdfGo(e);else pdfFull(e);},btns:[['⇪','Share',function(){estPdfGo(e);}],/* Dec 17 (Yossi ⋮ v2): Print moved into the ⋮ menu on top */canEd&&!e.lines?['✎','Edit',function(){estEditOpen(e);}]:null]})); /* Dec 16: with lines, Change the estimate is the one button */
   /* 2 */ if(!va&&!f.lost&&isOffice()){if(inQ&&!qbOn()){var nm=T('QuickBooks estimate')+' #'+(q.num||q.id),D=q.pdf?qbDoc('est',id,q,nm,function(){return qbhPdfGet('est',id,q.pdf+'|'+(q.updAt||q.done||''));}):null;
       out.push(docCard({icon:'📗',title:nm,sub:estMoney(q.total||0)+(D?' · '+T('tap to open'):'')+(q.custName?' · '+q.custName:''),info:seen('est',id,q.updAt),open:D&&D.open,btns:[D?['⇪','Share',D.share]:null,D?['🖨','Print',D.print]:null],body:D&&!(q.old||q.st==='wait'||q.updErr)?qbUpdSmall(e,q):qbEstBox(e)})); /* Dec 16 fix: Update QuickBooks shows here when QuickBooks has the old version (it was hidden) */} /* Dec 16 (Yossi): one Send – the button on top */
     else{var qb=null;try{qb=qbEstBox(e);}catch(x){}if(qb&&(inQ||!f.inv.length))out.push(docCard({icon:'📗',title:T('QuickBooks estimate'),sub:inQ?'':T('Not made yet'),info:inQ?seen('est',id):null,body:qb}));}}
@@ -9616,8 +9640,10 @@ function estDocs(e,f,sgGo){var out=[],va=S.viewAs,id=e.id,tot=estMoney(invEstTot
 function estDoneView(e,wrap,step){var id=e.id;
   [].forEach.call(wrap.querySelectorAll('.esthd .ested'),function(b,i){var lbl=i===0?T('Edit details'):T('Send in the app');b.setAttribute('aria-label',lbl);b.title=lbl;b.textContent=i===0?'✎':'⇪';b.classList.add('estico');});
   try{estPdfFile(e).catch(function(){});}catch(x){}
+  /* Dec 17 (Yossi approved ⋮ v2): ⋮ next to ✎ / share holds the rare ones – Mark as sent (sent another way) and Print the PDF */
+  var markFn=null,hdt=wrap.querySelector('.esthd .esthdt');if(hdt){var kb=kmBtn(function(){return [markFn?{svg:KM_IC.check,t:T('Mark as sent (sent another way)'),fn:markFn}:null,{svg:KM_IC.print,t:T('Print the PDF'),fn:function(){estPdfGo(e,true);}}];},'estkm');var lastB=hdt.querySelectorAll('.ested');lastB=lastB.length?lastB[lastB.length-1]:null;if(lastB&&lastB.previousSibling&&lastB.previousSibling.classList&&lastB.previousSibling.classList.contains('ested'))hdt.insertBefore(kb,lastB);else hdt.appendChild(kb);}
   var body=el('div',{});wrap.appendChild(body);
-  function paint(){body.innerHTML='';var f=estFlow(e),sgb=signBox('est',e,e.customer,e.phone,e.email,false),sgGo=sgb&&sgb.querySelector('.signgo');
+  function paint(){body.innerHTML='';markFn=null;var f=estFlow(e),sgb=signBox('est',e,e.customer,e.phone,e.email,false),sgGo=sgb&&sgb.querySelector('.signgo');
     /* 1. where it is: Made → Sent → Signed → Invoice */
     body.appendChild(estTrack(e,true));var edB=estEdBar(e);if(edB)body.appendChild(edB);
     if(e.pdfStale==='1')body.appendChild(el('div',{class:'eststale'},el('div',{text:'⚠ '+T('The name or address changed – update the PDF.')}),e.lines&&e.lines.line_items?estBtn('lines:'+id,'cbtn','↻ '+T('Update the PDF'),function(){return estSaveLines(e,e.lines,T('PDF updated'),1).catch(function(){});},'margin-top:8px'):null));
@@ -9637,7 +9663,7 @@ function estDoneView(e,wrap,step){var id=e.id;
     else if(f.sent){nx.appendChild(el('div',{class:'estnt',text:'⏳ '+T('Waiting for the customer to sign')}));
       nx.appendChild(el('button',{class:'primary',onclick:function(){if(sgGo)sgGo.click();}},'✍ '+T('Send the signing link again')));      var rp2=el('div',{class:'rqpair'});nx.appendChild(rp2);if(!S.viewAs)rp2.appendChild(estAnsBtn(e));if(!S.viewAs&&!f.signed)rp2.appendChild(estBtn('sent:'+id,'rqchip','↩ '+T('Mark as not sent'),function(){var st0=e.status;e.status='ready';render();return estRun('sent:'+id,function(){return estCall('estSent',{id:id,undo:1},T('Marked as not sent')).catch(function(er){e.status=st0;render();throw er;});}).catch(function(){});}));}
     else{nx.appendChild(el('div',{class:'estnt',text:'📄 '+T('Ready')+' – '+estMoney(invEstTotal(e))}));
-      nx.appendChild(el('button',{class:'primary',onclick:function(){if(sgGo)sgGo.click();}},'✍ '+T('Send to the customer to sign'))); /* Dec 16 (Yossi): it is marked sent by itself when you tap WhatsApp, Text, Email or Share */      var rp=el('div',{class:'rqpair'});nx.appendChild(rp);if(!S.viewAs)rp.appendChild(estBtn('sent:'+id,'rqchip','✓ '+T('Mark as sent'),function(){var st0=e.status;e.status='sent';render(); /* Dec 12: instant */return estRun('sent:'+id,function(){return estCall('estSent',{id:id},T('Marked as sent to the customer')).catch(function(er){e.status=st0;render();throw er;}).then(function(r){estReqSent(e);return r;});}).catch(function(){});}));if(!S.viewAs)rp.appendChild(estAnsBtn(e));}    body.appendChild(nx);
+      nx.appendChild(el('button',{class:'primary',onclick:function(){if(sgGo)sgGo.click();}},'✍ '+T('Send to the customer to sign'))); /* Dec 16 (Yossi): it is marked sent by itself when you tap WhatsApp, Text, Email or Share */      var rp=el('div',{class:'rqpair'});nx.appendChild(rp);if(!S.viewAs)markFn=function(){if(EST_LOCK['sent:'+id])return;var st0=e.status;e.status='sent';render(); /* Dec 12: instant */estRun('sent:'+id,function(){return estCall('estSent',{id:id},T('Marked as sent to the customer')).catch(function(er){e.status=st0;render();throw er;}).then(function(r){estReqSent(e);return r;});}).catch(function(){});}; /* Dec 17 (Yossi ⋮ v2): Mark as sent moved into the ⋮ menu */if(!S.viewAs)rp.appendChild(estAnsBtn(e));}    body.appendChild(nx);
     /* 3. the papers – Dec 15 (Yossi): SAM Works estimate, QuickBooks estimate, SAM Works invoice, QuickBooks invoice – the same card and the same buttons for all */
     estDocs(e,f,sgGo).forEach(function(c){body.appendChild(c);});
     /* 5. the lines */    var lnb=e.lines&&!S.viewAs&&!f.signed;if(lnb)body.appendChild(el('button',{class:'primary',style:'margin:10px 0 4px',onclick:function(){estEditOpen(e);}},'✎ '+T('Change the estimate'))); /* Dec 16 (Yossi + ChatGPT): one clear button – the changes happen on their own full page */ /* only the Edit buttons open it – no second Edit button at the bottom */ /* Dec 12 (Yossi): editing is behind a clear Edit button */
@@ -9959,6 +9985,10 @@ function stepPick(job){if(!(JSTEPS[job]||{}).ok){toast('❗ '+T('The steps did n
       var pm=!!(JSTEPS[job]||{}).permit,st=((JSTEPS[job]||{}).steps||[]).slice();add.forEach(function(n){var o2={n:n,st:'todo'};if(pm&&INSP_STEPS.indexOf(n)>=0)o2.insp='wait';st.push(o2);});
       st.sort(function(a,b){var A=STEP_LIST.indexOf(a.n),B=STEP_LIST.indexOf(b.n);return (A<0?99:A)-(B<0?99:B);});closeSheet();jobStepsSave(job,st,null,nu);}},T('Add')),
     el('button',{class:'ghost',onclick:function(){closeSheet();}},T('Cancel'))]);}
+function jobDelAsk(jdel){openSheet([el('h2',{text:'🗑 '+T('Delete this job?')}),el('p',{class:'muted',style:'margin:0 0 12px',text:jdel.name}),
+    el('button',{class:'primary danger',onclick:function(){closeSheet(true,true);var was=jdel.active;jdel.active='0';JUSE=null;toast('🗑 '+T('Job deleted')+' · '+jdel.name);navRepl=true;openJobs();
+      call('jobRemove',{id:jdel.id}).then(function(r){apply(r);render();}).catch(function(e){jdel.active=was;render();toast('❗ '+T('Not deleted')+': '+errText(e));});}},T('Yes, delete the job')),
+    el('button',{class:'ghost',onclick:function(){closeSheet();}},T('Cancel'))]);}
 function histView(){
   var wrap=listShell();if(!wrap)return el('main',{class:'list'},skel());
   var h=S.hist;if(!h){S.view='jobs';navRepl=true;setTimeout(function(){render();loadJobsAll(60000);},0);return wrap;}
@@ -9996,9 +10026,8 @@ function histView(){
   if(!S.viewAs&&SLEEPJ&&SLEEPJ[h.job]&&jobOf(h.job)&&jobOf(h.job).active!=='closed')wrap.appendChild(el('div',{class:'jhsleepbox'},el('span',{text:'😴 '+T('No work here for 30+ days. Close this job?')}),
     el('button',{class:'cbtn',onclick:function(){var b=this;b.disabled=true;call('jobKeep',{id:h.job}).then(function(){delete SLEEPJ[h.job];render();toast('✓ '+T('Kept open – asked again in 30 days'));}).catch(function(e){b.disabled=false;toast('❗ '+errText(e));});}},T('Keep open'))));
   var cb=S.viewAs?null:jobCloseBtn(jobOf(h.job));if(cb)wrap.appendChild(cb);
-  var jdel=jobOf(h.job);if(jdel&&isOffice()&&!S.viewAs){var armJ=false,db=el('button',{class:'jhdel',onclick:function(){if(!armJ){armJ=true;armReset(db,function(){armJ=false;});db.textContent=T('Tap again to delete this job');db.classList.add('armed');return;}
-    var was=jdel.active;jdel.active='0';JUSE=null;toast('🗑 '+T('Job deleted')+' · '+jdel.name);navRepl=true;openJobs();
-    call('jobRemove',{id:jdel.id}).then(function(r){apply(r);render();}).catch(function(e){jdel.active=was;render();toast('❗ '+T('Not deleted')+': '+errText(e));});}},T('Delete job'));wrap.appendChild(db);}
+  /* Dec 17 (Yossi approved ⋮ v2): Delete job moved from the bottom into the ⋮ menu on the job name card (light red), with a Yes/Cancel check */
+  var jdel=jobOf(h.job),jhh=wrap.querySelector('.jhhead');if(jdel&&jhh&&isOffice()&&!S.viewAs){jhh.classList.add('haskm');jhh.appendChild(kmBtn(function(){return [{svg:KM_IC.trash,t:T('Delete job'),red:1,fn:function(){jobDelAsk(jdel);}}];},'jhkm'));}
   return wrap;
 }
 

@@ -6573,7 +6573,9 @@ function aePmUp(pid,c,onp,chk){var f=c.file,CH=4*1024*1024;
     return nx();});}
 /* the Post maker task's start link + key (Yossi pastes them once, like the Estimate makers) – kept only on the server, never shown again */
 function pmSetupSheet(){if(S.me!=='Yossi'){toast(T('Only Yossi can set this up'));return;}
-  var u=el('input',{class:'in',placeholder:T('Start link (https://…)'),autocomplete:'off'}),k=el('input',{class:'in',type:'password',placeholder:T('Key'),autocomplete:'off',style:'margin-top:8px'}),b;
+  /* Dec 18 fix: the browser filled the saved PIN into the key box – plain text boxes (never a password box), no autofill, emptied right after opening */
+  var u=el('textarea',{class:'in',rows:'2',placeholder:T('Start link (https://…)'),autocomplete:'off',spellcheck:'false',name:'pmu'+Date.now(),style:'resize:none'}),k=el('textarea',{class:'in',rows:'2',placeholder:T('Key'),autocomplete:'off',spellcheck:'false',name:'pmk'+Date.now(),style:'margin-top:8px;resize:none;-webkit-text-security:disc'}),b;
+  setTimeout(function(){u.value='';k.value='';},60);setTimeout(function(){u.value='';k.value='';},400);
   openSheet([aeHead(T('Post maker setup')),el('div',{class:'muted',style:'margin-bottom:10px',text:T('On claude.ai open the scheduled task "SAM Works – Post builder", make its API key, and paste the start link and the key here.')}),u,k,
     b=el('button',{class:'primary',style:'width:100%;margin-top:14px',onclick:function(){var url=u.value.trim(),tok=k.value.trim();if(!/^https:\/\//.test(url)||tok.length<10){toast(T('Paste the start link and the key'));return;}b.disabled=true;
       call('estRtSave',{slot:'pm',url:url,token:tok}).then(function(){k.value='';toast('✓ '+T('Post maker is set up'));closeSheet();},function(e){b.disabled=false;toast('❗ '+errText(e));});}},T('Save'))]);}

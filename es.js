@@ -6672,6 +6672,18 @@ ES_SET({
 ,"New worker message shows the new sign-in":"El mensaje para un trabajador nuevo explica la nueva forma de entrar","“Send the app” to a new worker now explains the new sign-in in Spanish: type your phone number, then your 4-number PIN (fingerprint next time). The old “I'm on the crew” step is gone.":"“Enviar la app” a un trabajador nuevo ahora explica en español la nueva forma de entrar: escribe tu número de teléfono y después tu PIN de 4 números (la próxima vez con la huella). Ya no está el paso “Estoy en la cuadrilla”."
 ,"Worker message: how to change the PIN":"Mensaje al trabajador: cómo cambiar el PIN","The “Send the app” message now also tells the worker how to pick an easy PIN: More → My profile → Change my PIN. And that page no longer shows ‹ Back twice.":"El mensaje de “Enviar la app” ahora también explica cómo poner un PIN fácil: Más → Mi perfil → Cambiar mi PIN. Y esa página ya no muestra ‹ Atrás dos veces."
 ,"Make an invoice from the customer page":"Hacer una factura desde la página del cliente","Open Customers and tap a customer: there is now a “Make invoice” button (and “New estimate” next to it). It opens the invoice already filled with the customer’s name, phone, email and address. If the customer has open jobs, it asks “Which job?” first – or pick “A new job”.":"Abre Clientes y toca un cliente: ahora hay un botón “Hacer factura” (y “Presupuesto” al lado). Abre la factura ya llena con el nombre, teléfono, email y dirección del cliente. Si el cliente tiene trabajos abiertos, primero pregunta “¿Qué trabajo?” – o elige “Un trabajo nuevo”.",
+"Videos":"Videos",
+"Add photos or videos to show Claude the change (optional):":"Agrega fotos o videos para mostrarle a Claude el cambio (opcional):",
+"from the job request":"del pedido de trabajo",
+"videos":"videos",
+"Change with photos and videos":"Cambio con fotos y videos",
+"When you ask Claude to change an estimate, you can now add photos and videos (or drag them in on the computer) to show what to change.":"Cuando le pides a Claude cambiar un presupuesto, ahora puedes agregar fotos y videos (o arrastrarlos en la computadora) para mostrar qué cambiar.",
+"Job request → estimate brings everything":"Pedido de trabajo → presupuesto trae todo",
+"An estimate made from a job request now brings ALL its photos (up to 50) and all its videos – also ones still uploading when you tapped.":"Un presupuesto hecho desde un pedido de trabajo ahora trae TODAS sus fotos (hasta 50) y todos sus videos – también los que todavía se estaban subiendo.",
+"No false “someone else changed it”":"Ya no sale “otra persona lo cambió” sin razón",
+"Editing an estimate no longer says someone else changed it when only a new PDF or photos were added, or when it was your own earlier change.":"Editar un presupuesto ya no dice que otra persona lo cambió cuando solo se agregó un PDF nuevo o fotos, o cuando fue tu propio cambio.",
+"No more “bad PIN” after signing in again":"Ya no sale “PIN incorrecto” después de entrar otra vez",
+"If you sign out and back in in one window of the app, the other open windows (and pages like Usage) now use the new sign-in instead of showing “bad PIN”.":"Si sales y vuelves a entrar en una ventana de la app, las otras ventanas abiertas (y páginas como Uso) ahora usan la nueva entrada en vez de mostrar “PIN incorrecto”.",
 "Send as many videos as you want":"Manda todos los videos que quieras",
 "An estimate (or add-on) and a job request take as many videos as you want – no more “up to 3”. Each video can still be up to 4 minutes.":"Un presupuesto (o adicional) y un pedido de trabajo aceptan todos los videos que quieras – ya no “hasta 3”. Cada video puede durar hasta 4 minutos.",
 "More photos / videos":"Más fotos / videos",

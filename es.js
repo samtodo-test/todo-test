@@ -6682,6 +6682,8 @@ ES_SET({
 "An estimate made from a job request now brings ALL its photos (up to 50) and all its videos – also ones still uploading when you tapped.":"Un presupuesto hecho desde un pedido de trabajo ahora trae TODAS sus fotos (hasta 50) y todos sus videos – también los que todavía se estaban subiendo.",
 "No false “someone else changed it”":"Ya no sale “otra persona lo cambió” sin razón",
 "Editing an estimate no longer says someone else changed it when only a new PDF or photos were added, or when it was your own earlier change.":"Editar un presupuesto ya no dice que otra persona lo cambió cuando solo se agregó un PDF nuevo o fotos, o cuando fue tu propio cambio.",
+"Remove notifications on the computer":"Quitar avisos en la computadora",
+"On the computer each notification now has a ✕ to remove it (on the phone you still swipe). The late invoices card stays away once you opened it – it comes back only when something changes.":"En la computadora cada aviso ahora tiene una ✕ para quitarlo (en el teléfono sigues deslizando). El aviso de facturas atrasadas ya no vuelve después de abrirlo – solo vuelve cuando algo cambia.",
 "No more “bad PIN” after signing in again":"Ya no sale “PIN incorrecto” después de entrar otra vez",
 "If you sign out and back in in one window of the app, the other open windows (and pages like Usage) now use the new sign-in instead of showing “bad PIN”.":"Si sales y vuelves a entrar en una ventana de la app, las otras ventanas abiertas (y páginas como Uso) ahora usan la nueva entrada en vez de mostrar “PIN incorrecto”.",
 "Send as many videos as you want":"Manda todos los videos que quieras",

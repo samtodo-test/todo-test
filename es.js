@@ -6760,5 +6760,16 @@ ES_SET({
 "Post maker setup":"Configurar el hacedor de publicaciones",
 "On claude.ai open the scheduled task \"SAM Works – Post builder\", make its API key, and paste the start link and the key here.":"En claude.ai abre la tarea programada \"SAM Works – Post builder\", crea su clave API y pega aquí el enlace de inicio y la clave.",
 "Paste the start link and the key":"Pega el enlace de inicio y la clave",
-"Post maker is set up":"El hacedor de publicaciones está listo"
+"Post maker is set up":"El hacedor de publicaciones está listo",
+"Claude Post builder is not set up yet":"El hacedor de publicaciones de Claude todavía no está configurado",
+"Set it up once (2 minutes on the office computer), then every post is built by Claude.":"Configúralo una vez (2 minutos en la computadora de la oficina) y después Claude hace cada publicación.",
+"Set it up now":"Configurarlo ahora",
+"Make it on the phone this time":"Hacerlo en el teléfono esta vez",
+"Do this on the office computer, with this screen open in the app there:":"Haz esto en la computadora de la oficina, con esta pantalla abierta en la app allí:",
+"In Chrome open claude.ai → Code → Scheduled → \"SAM Works – Post builder\".":"En Chrome abre claude.ai → Code → Scheduled → \"SAM Works – Post builder\".",
+"Under Triggers → API click the copy button (Copy fire URL). Paste it in box 1 below.":"En Triggers → API haz clic en el botón de copiar (Copy fire URL). Pégalo en la casilla 1 abajo.",
+"Click Edit (top right), scroll down to Token and click Regenerate. Click the copy button next to the new key. Paste it in box 2 below.":"Haz clic en Edit (arriba a la derecha), baja hasta Token y haz clic en Regenerate. Haz clic en el botón de copiar junto a la nueva clave. Pégala en la casilla 2 abajo.",
+"Tap Save.":"Toca Guardar.",
+"Box 1 – the link (https://…)":"Casilla 1 – el enlace (https://…)",
+"Box 2 – the key":"Casilla 2 – la clave"
 });

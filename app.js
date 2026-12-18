@@ -6315,15 +6315,49 @@ function aeBuild(clips,plan,o,prog){var TL=aeTimeline(plan.shots,o),W=1080,H=192
         var k0=X.length,px0=k0?X[k0-1]:st.px,py0=k0?Y[k0-1]:st.py,cnt=Math.min(STEP,r.b-n+1);for(var q=1;q<=cnt;q++){var f2=k0?q/cnt:1;X.push(px0+(st.px-px0)*f2);Y.push(py0+(st.py-py0)*f2);okA.push(q===1?(k0?ok:true):true);}
         n+=cnt;LASTP=performance.now();if(prog)prog(0.25*n/NF);return step();});}return step();})
       .then(function(){var sig=TL.parts[i].s.tour?12:7;EXO[i]={X:X,Y:Y,S:exSmooth(X,okA,sig),SY:exSmooth(Y,okA,sig)};});}
-  function exactRun(){LASTP=performance.now();var order=TL.parts.map(function(P,i){return i;});var m=Promise.resolve();
+  /* Dec 18 (real iPhone numbers: every jump timed out – Safari never finishes a jump in a hidden video). Now:
+     1) the clip being read is shown as a small live preview (Safari only works on a video it can see),
+     2) one test jump first: if the phone can jump, the exact jump way is used (steadier knows the whole clip);
+        if not (iPhone), the PLAY way: the clip plays and every picture the phone shows is caught (requestVideoFrameCallback)
+        and used for the moments that need it – no jumping at all, still the right picture for each moment. */
+  var EXPLAY=o.exactMode==='play';
+  function exShow(v){try{v.style.cssText='position:fixed;right:10px;bottom:10px;width:72px;height:128px;opacity:1;z-index:2147483000;border-radius:10px;object-fit:cover;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.3);background:#000';}catch(e){}}
+  function exHide(){V.forEach(function(v){try{v.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1';}catch(e){}});}
+  function exProbe(){var i0=-1;TL.parts.some(function(P,i){if(!isPic(i)){i0=i;return true;}return false;});if(i0<0||EXPLAY)return Promise.resolve();
+    return exLoad(i0).then(function(v){exShow(v);var r=exRange(i0);return exSeek(v,exSrc(i0,Math.min(r.b,r.a+5))).then(function(ok){if(!ok||v.readyState<2){EXPLAY=true;exNote('jumps do not work here – play way');}});},function(){EXPLAY=true;});}
+  var KEYNEXT=false;function waitQ(){var t0=performance.now();return new Promise(function(res){(function w(){if(err||enc.encodeQueueSize<=2)return res();if(performance.now()-t0<1500)return setTimeout(w,8);if(enc.encodeQueueSize>8){exNote('encoder full '+enc.encodeQueueSize);enc.flush().then(function(){KEYNEXT=true;res();},function(){res();});}else res();})();});} /* never wait forever for the encoder */
+  function encN(n){draw(n/FPS);var f=new VideoFrame(cv,{timestamp:Math.round(n*1e6/FPS),duration:Math.round(1e6/FPS)});enc.encode(f,{keyFrame:n%60===0||KEYNEXT});KEYNEXT=false;f.close();LASTP=performance.now();}
+  var EXRATE=0.5; /* half speed: the phone shows every picture, none skipped */
+  function exPlayRun(){var n=0;function setK(i){var r=exRange(i);EXK[i]=n-r.a;}
+    function actAt(nn){var t=nn/FPS,a=[];TL.parts.forEach(function(P,i){if(t>=P.at&&t<P.at+P.d)a.push(i);});return a;}
+    function picOnly(nn){return actAt(nn).every(function(i){return isPic(i);});}
+    function playPart(i){var v,r0=exRange(i),r={a:r0.a,b:(i+1<TL.parts.length)?Math.min(r0.b,exRange(i+1).a-1):r0.b}; /* stop where the next piece starts – the next piece is played for the crossfade */return exLoad(i).then(function(vv){v=vv;exShow(v);try{v.pause();}catch(e){}try{v.playbackRate=EXRATE;}catch(e){}var s0=exSrc(i,Math.max(n,r.a)),started=false;if(Math.abs(v.currentTime-s0)>0.04)try{v.currentTime=Math.max(0,s0-0.02);}catch(e){}
+      return new Promise(function(res,rej){var done=false,lastCb=performance.now(),dog=setInterval(function(){try{exAlive();}catch(e){fin(e);return;}if(performance.now()-lastCb>6000){exNote('play stalled at '+v.currentTime.toFixed(2));try{v.play();}catch(e){}lastCb=performance.now();exStat.kick++;}},1000);
+        function fin(e){if(done)return;done=true;clearInterval(dog);try{v.pause();}catch(x){}v.removeEventListener('ended',onEnd);if(e)rej(e);else res();}
+        function onEnd(){while(n<=r.b){setK(i);encN(n);n++;}fin();}
+        v.addEventListener('ended',onEnd);
+        function cb(now,meta){if(done)return;lastCb=performance.now();exStat.n++;var mt=(meta&&meta.mediaTime!=null)?meta.mediaTime:v.currentTime;if(!started){if(Math.abs(mt-s0)>0.3){v.requestVideoFrameCallback(cb);return;}started=true;} /* a picture left from before the jump is never used */
+          while(n<=r.b&&exSrc(i,n)<=mt+0.017){setK(i);encN(n);n++;}
+          if(prog)prog(n/NF);
+          if(n>r.b){fin();return;}
+          if(enc.encodeQueueSize>4){try{v.pause();}catch(e){}waitQ().then(function(){if(done)return;v.requestVideoFrameCallback(cb);var pr=v.play();if(pr&&pr.catch)pr.catch(function(){});});return;}
+          v.requestVideoFrameCallback(cb);}
+        v.requestVideoFrameCallback(cb);var pr=v.play();if(pr&&pr.catch)pr.catch(function(e){exNote('play refused '+(e&&e.name));});});});}
+    function step(){exAlive();if(err)throw err;if(n>=NF)return Promise.resolve();
+      if(picOnly(n)){encN(n);n++;if(prog)prog(n/NF);return waitQ().then(step);}
+      // the newest video part at this moment is the one we play; an older one in a crossfade keeps its last picture
+      var A=actAt(n).filter(function(i){return !isPic(i);}),i=A[A.length-1];return playPart(i).then(function(){return waitQ();}).then(step);}
+    return step();}
+  function exSeekRun(){var order=TL.parts.map(function(P,i){return i;});var m=Promise.resolve();
     order.forEach(function(i){m=m.then(function(){return exMeasure(i).catch(function(e){if(String(e&&e.message)==='stop')throw e;});});});
     return m.then(function(){var n=0,base=o.stab?0.25:0;
-      var KEYNEXT=false;function waitQ(){var t0=performance.now();return new Promise(function(res){(function w(){if(err||enc.encodeQueueSize<=2)return res();if(performance.now()-t0<1500)return setTimeout(w,8);if(enc.encodeQueueSize>8){exNote('encoder full '+enc.encodeQueueSize);enc.flush().then(function(){KEYNEXT=true;res();},function(){res();});}else res();})();});} /* Dec 18 (iPhone stuck at 56%): never wait forever for the encoder */
       function one(){exAlive();if(err)throw err;if(n>=NF)return Promise.resolve();var t=n/FPS,act=[];TL.parts.forEach(function(P,i){if(t>=P.at&&t<P.at+P.d&&!isPic(i))act.push(i);});
-        return act.reduce(function(p,i){return p.then(function(){return exLoad(i).then(function(v){var r=exRange(i);EXK[i]=n-r.a;return exSeek(v,exSrc(i,n));});});},Promise.resolve()).then(function(){
-          draw(t);var f=new VideoFrame(cv,{timestamp:Math.round(n*1e6/FPS),duration:Math.round(1e6/FPS)});enc.encode(f,{keyFrame:n%60===0||KEYNEXT});KEYNEXT=false;f.close();n++;LASTP=performance.now();if(prog)prog(base+(1-base)*n/NF);return waitQ();}).then(one);}
-      return one();}).then(function(){aeBuild.lastK=K;exReport();},function(e){exReport(String(e&&e.message||e));throw e;});}
-  function exReport(why){try{var sec=(performance.now()-exStat.t0)/1000;if(sec<60&&!why&&!exStat.to)return;logErr('Make a post build '+(why?'stopped ('+why+')':'took '+Math.round(sec)+' s'),'video '+Math.round(TL.total)+' s · '+exStat.n+' jumps · avg '+Math.round(exStat.ms/Math.max(1,exStat.n))+' ms · max '+Math.round(exStat.max)+' ms · timeouts '+exStat.to+' · kicks '+exStat.kick+(EXN.length?' · '+EXN.join(' | '):''));}catch(e){}} /* real iPhone numbers go to the error list when a build is slow or stops */
+        return act.reduce(function(p,i){return p.then(function(){return exLoad(i).then(function(v){exShow(v);var r=exRange(i);EXK[i]=n-r.a;return exSeek(v,exSrc(i,n));});});},Promise.resolve()).then(function(){
+          encN(n);n++;if(prog)prog(base+(1-base)*n/NF);return waitQ();}).then(one);}
+      return one();});}
+  function exactRun(){LASTP=performance.now();
+    return exProbe().then(function(){return EXPLAY?exPlayRun():exSeekRun();}).then(function(){exHide();aeBuild.lastK=K;exReport();},function(e){exHide();exReport(String(e&&e.message||e));throw e;});}
+  function exReport(why){try{var sec=(performance.now()-exStat.t0)/1000;if(sec<60&&!why&&!exStat.to&&!EXPLAY)return;logErr('Make a post build '+(why?'stopped ('+why+')':'took '+Math.round(sec)+' s'),(EXPLAY?'play way':'jump way')+' · video '+Math.round(TL.total)+' s · '+exStat.n+' jumps · avg '+Math.round(exStat.ms/Math.max(1,exStat.n))+' ms · max '+Math.round(exStat.max)+' ms · timeouts '+exStat.to+' · kicks '+exStat.kick+(EXN.length?' · '+EXN.join(' | '):''));}catch(e){}} /* real iPhone numbers go to the error list when a build is slow or stops */
   return Promise.all([codecOk(),o.logo||o.frame?bpReady():Promise.resolve(null),baPrep()]).then(function(r){var codec=r[0];logo=r[1];if(!codec)throw new Error('NO_H264');
     muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:W,height:H,frameRate:FPS},audio:{codec:'aac',numberOfChannels:1,sampleRate:44100},fastStart:'in-memory',firstTimestampBehavior:'offset'});
     enc=new VideoEncoder({output:function(ch,meta){if(meta&&meta.decoderConfig&&!cfgOut)cfgOut=meta.decoderConfig;muxer.addVideoChunk(ch,meta);},error:function(e){err=e;}});

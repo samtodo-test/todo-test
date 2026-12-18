@@ -6192,6 +6192,8 @@ ES_SET({
 "Route":"Ruta",
 "Notes":"Notas",
 "about":"aprox.",
+"Make a post on iPhone: the play way":"Hacer una publicación en iPhone: reproduciendo",
+"The iPhone can't jump inside a video while building, so now the app plays each clip and catches every picture as it plays – the video is built in about the time it takes to play the clips, still smooth. You see a small preview of the clip while it builds.":"El iPhone no puede saltar dentro de un video mientras lo hace, así que ahora la app reproduce cada clip y toma cada imagen mientras se reproduce – el video se hace en más o menos el tiempo que tardan los clips, igual de suave. Ves una pequeña vista del clip mientras se hace.",
 "Reply":"Responder",
 "Put the app on your home screen":"Pon la app en tu pantalla de inicio",
 "Tap":"Toca",

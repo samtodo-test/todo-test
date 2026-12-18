@@ -6684,6 +6684,8 @@ ES_SET({
 "Editing an estimate no longer says someone else changed it when only a new PDF or photos were added, or when it was your own earlier change.":"Editar un presupuesto ya no dice que otra persona lo cambió cuando solo se agregó un PDF nuevo o fotos, o cuando fue tu propio cambio.",
 "The app opens faster":"La app abre más rápido",
 "The server keeps a ready copy of the schedule, crews, jobs and snow lists, so opening the app and job pages is about 2 seconds faster.":"El servidor guarda una copia lista del horario, las cuadrillas, los trabajos y las listas de nieve, así que abrir la app y las páginas de trabajo es unos 2 segundos más rápido.",
+"Make a post: no more empty blue frames":"Hacer una publicación: ya no hay cuadros azules vacíos",
+"On iPhone the video showed an empty blue frame at every cut. Now it waits for the picture, so every cut goes straight to the next clip. Clips of the company vans or the logo now open the post – never in the middle.":"En el iPhone el video mostraba un cuadro azul vacío en cada corte. Ahora espera la imagen, así que cada corte pasa directo al siguiente clip. Los clips de las camionetas o del logo de la compañía ahora abren la publicación – nunca en el medio.",
 "Old estimate – made before the app":"Estimado viejo – hecho antes de la app",
 "Old estimates don't nag":"Los estimados viejos no molestan",
 "Estimates made in Claude before the app (only a PDF) no longer remind you to send them to the customer. Only estimates made in the app – or old ones you bring in as new – do.":"Los estimados hechos en Claude antes de la app (solo un PDF) ya no te recuerdan enviarlos al cliente. Solo los estimados hechos en la app – o los viejos que traes como nuevos – lo hacen.",

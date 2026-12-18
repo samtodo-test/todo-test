@@ -6047,6 +6047,9 @@ function aeWait(v,ev,ms){return new Promise(function(res,rej){var t=setTimeout(f
 function aeVid(){var v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.setAttribute('playsinline','');v.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1';document.body.appendChild(v);return v;}
 // Android allows only a few video players at once: free each one fully when done
 function aeKill(v){try{v.pause();v.removeAttribute('src');v.load();}catch(e){}if(v.parentNode)v.remove();}
+/* Dec 18 (Yossi): shots that only show the company (vans, trucks, the logo, the sign) are not the work – they open the post, never sit between work shots */
+function aeBrandShot(s){return /\b(vans?|trucks?|logos?|signs?|company|sam construction)\b/i.test([s&&s.label,s&&s.cap,s&&s.what].filter(Boolean).join(' '));}
+function aeBrandFirst(sh){if(!Array.isArray(sh)||sh.length<3)return sh;var b=sh.filter(aeBrandShot),w=sh.filter(function(s){return !aeBrandShot(s);});if(!b.length||!w.length)return sh;return b.concat(w);}
 function aeSeek(v,t){if(Math.abs(v.currentTime-t)<0.01&&v.readyState>=2)return Promise.resolve();var p=aeWait(v,'seeked',15000);v.currentTime=t;return p;}
 // a clip from the chat (downloads it like playing does) or from the phone
 // the job's town (for captions) – from the job's address, never the street
@@ -6177,7 +6180,7 @@ function aeSmartPlan(plan,clips,meas){var list=[];
   return out;}
 /* removed unused aeSmartPlanV2 (Dec 14 cleanup) */
 /* removed unused aeMeasAvg (Dec 14 cleanup) */
-function aeClean(plan,clips,len,smart,meas){if(smart)return {shots:aeSmartPlan(plan,clips,meas),beat:plan.beat||null,note:String(plan.note||''),brief:plan.brief||null};var slowUsed=false;var sh=(plan.shots||[]).map(function(s){var c=clips[(+s.clip||1)-1];if(!c)return null;var a=Math.max(0,+s.start||0),b=c.pic?Math.max(1.5,Math.min(2.5,(+s.end||2)-a))+a:Math.min(c.dur-0.05,+s.end||0),sp=Math.max(0.5,Math.min(2,+s.speed||1)); /* Yossi Dec 10: a too-quick moment can be slowed down (0.5–1), a boring one sped up (1–2) */if(b-a<1)return null;
+function aeClean(plan,clips,len,smart,meas){if(smart)return {shots:aeBrandFirst(aeSmartPlan(plan,clips,meas)),beat:plan.beat||null,note:String(plan.note||''),brief:plan.brief||null};var slowUsed=false;var sh=(plan.shots||[]).map(function(s){var c=clips[(+s.clip||1)-1];if(!c)return null;var a=Math.max(0,+s.start||0),b=c.pic?Math.max(1.5,Math.min(2.5,(+s.end||2)-a))+a:Math.min(c.dur-0.05,+s.end||0),sp=Math.max(0.5,Math.min(2,+s.speed||1)); /* Yossi Dec 10: a too-quick moment can be slowed down (0.5–1), a boring one sped up (1–2) */if(b-a<1)return null;
     var o1={clip:(+s.clip||1),start:a,end:b,speed:sp,label:String(s.label||'').toUpperCase().slice(0,12),what:String(s.what||'').slice(0,60)};
     if(sp===1&&smart){var fx=(Array.isArray(s.fast)?s.fast:[]).map(function(f){var fa=Math.max(a,+f.from||0),fb=Math.min(b,+f.to||0);return fb-fa>=0.8?{a:fa,b:fb}:null;}).filter(Boolean).sort(function(p,q){return p.a-q.a;}),m=[];
       fx.forEach(function(f){var L=m[m.length-1];if(L&&f.a<=L.b+0.3)L.b=Math.max(L.b,f.b);else m.push(f);});m.forEach(function(f){f.cap=4;f.x=aeFastX(f.b-f.a,4);});o1.fx=m;
@@ -6189,7 +6192,7 @@ function aeClean(plan,clips,len,smart,meas){if(smart)return {shots:aeSmartPlan(p
   function tot(){return sh.reduce(function(a,s){return a+aeDur(s);},0)-AE_XF*Math.max(0,sh.length-1);}
   var max=len==='auto'?95:len+5;if(smart&&tot()>max)sh.forEach(function(s){(s.fx||[]).forEach(function(f){f.x=f.cap||4;});}); /* Smart speed: boring parts faster first */while(sh.length>2&&tot()>max+3)sh.splice(sh.length-2,1); // too long: drop the shot before the last
   if(tot()>max){var k=(max+AE_XF*(sh.length-1))/(tot()+AE_XF*(sh.length-1));sh.forEach(function(s,i){if(i<sh.length-1){s.end=s.start+(s.end-s.start)*k;aeTrim(s);}});}
-  return {shots:sh,beat:plan.beat||null,note:String(plan.note||'')};}
+  return {shots:aeBrandFirst(sh),beat:plan.beat||null,note:String(plan.note||'')};}
 // never longer than the length picked (WhatsApp status stops at 1:30 and the end card with the phone would be cut off): Auto and Whole max 1:30 too
 // Smart speed + Auto length → aim for 20–30 seconds (Yossi Dec 12); a length picked by hand stays
 function aeLenOf(st){return st.smart!==false&&st.len==='auto'?(st._alen||30):st.len;} // Dec 15: on Auto, Claude picks 15–60 s from the footage
@@ -6243,7 +6246,7 @@ function aeBuild(clips,plan,o,prog){var TL=aeTimeline(plan.shots,o),W=1080,H=192
     var n=((SH-2*M)/2)*((SW-2*M)/2),ok=best/n<18&&Math.abs(bx)<R&&Math.abs(by)<R; // a fast turn or a blurry frame: no guessing – let the picture drift back to normal
     if(ok){st.px+=bx;st.py+=by;}else{st.px=st.sx;st.py=st.sy;}
     var kk=st.k||0.12;st.sx+=(st.px-st.sx)*kk;st.sy+=(st.py-st.sy)*kk;}
-  var FO=null;function drawV(c,v,FA,st,Z){var cx=FA.x+FA.w/2,cy=FA.y+FA.h/2,ox=0,oy=0;if(st){var k=FA.w/SW*1.0,ky=FA.h/SH;ox=(st.sx-st.px)*k;oy=(st.sy-st.py)*ky;var mx=FA.w*(Z-1)/2*0.95,my=FA.h*(Z-1)/2*0.95;ox=Math.max(-mx,Math.min(mx,ox));oy=Math.max(-my,Math.min(my,oy));}
+  var FO=null,LASTF=null,LASTI=-1;function drawV(c,v,FA,st,Z){var cx=FA.x+FA.w/2,cy=FA.y+FA.h/2,ox=0,oy=0;if(st){var k=FA.w/SW*1.0,ky=FA.h/SH;ox=(st.sx-st.px)*k;oy=(st.sy-st.py)*ky;var mx=FA.w*(Z-1)/2*0.95,my=FA.h*(Z-1)/2*0.95;ox=Math.max(-mx,Math.min(mx,ox));oy=Math.max(-my,Math.min(my,oy));}
     c.save();c.beginPath();c.rect(FA.x,FA.y,FA.w,FA.h);c.clip();c.translate(cx+ox,cy+oy);c.scale(Z,Z);c.translate(-cx,-cy);bpCover(c,v,FA.x,FA.y,FA.w,FA.h,FO);c.restore();}
   function aeDrawV(x,v,FA,P,i){FO=P.s.focus!=null?{x:P.s.focus}:null;if(!o.stab){bpCover(x,v,FA.x,FA.y,FA.w,FA.h,FO);return;}var st=STB[i]||(STB[i]={px:0,py:0,sx:0,sy:0,g:null,t:-1,k:P.s.tour?0.06:0.12});
     if(v.currentTime!==st.t){st.t=v.currentTime;try{stabStep(st,v);}catch(e){}}
@@ -6261,7 +6264,8 @@ function aeBuild(clips,plan,o,prog){var TL=aeTimeline(plan.shots,o),W=1080,H=192
     var FA=o.frame?bpArea():{x:0,y:0,w:W,h:H};if(o.frame)bpFrame(x);
     TL.parts.forEach(function(P,i){if(t<P.at||t>=P.at+P.d)return;var v=V[i%2],a=1;if(i>0&&P.xf>0&&t<P.at+P.xf)a=(t-P.at)/P.xf;x.globalAlpha=Math.max(0,Math.min(1,a));var pc=clips[P.s.clip-1];      if(P.s.ba){drawBA(P,t,FA);}
       else if(pc&&pc.pic){var z=1+0.08*Math.max(0,Math.min(1,(t-P.at)/P.d)),cx=FA.x+FA.w/2,cy=FA.y+FA.h/2;x.save();x.beginPath();x.rect(FA.x,FA.y,FA.w,FA.h);x.clip();x.translate(cx,cy);x.scale(z,z);x.translate(-cx,-cy);bpCover(x,pc.img,FA.x,FA.y,FA.w,FA.h);x.restore();} // a photo: slow zoom in
-      else if(v.readyState>=2)aeDrawV(x,v,FA,P,i);
+      else if(v.readyState>=2&&!v.seeking){aeDrawV(x,v,FA,P,i);try{if(!LASTF){LASTF=document.createElement('canvas');LASTF.width=W;LASTF.height=H;}LASTF.getContext('2d').drawImage(cv,0,0);LASTI=i;}catch(e){}}
+      else if(LASTF&&LASTI>=0){x.drawImage(LASTF,FA.x,FA.y,FA.w,FA.h,FA.x,FA.y,FA.w,FA.h);} /* Dec 18 (Yossi, iPhone): never an empty blue frame – keep the last real picture */
       if(P.s.label){x.font='800 46px '+BP.FONT;var tw=x.measureText(P.s.label).width+70;var LY=o.frame&&o.title?BP.TOP+120:BP.TOP;bpRound(x,(W-tw)/2,LY,tw,74,37);x.fillStyle=BP.NAVY;x.fill();x.lineWidth=3;x.strokeStyle=BP.LINE;x.stroke();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(P.s.label,W/2,LY+39);x.textAlign='left';x.textBaseline='alphabetic';}      if(o.steps&&P.s.steps&&P.s.steps.length)P.s.steps.forEach(function(q){var t0=P.at+aeOut(P.s,q.at),u=t-t0;if(u<0||u>1.8)return;var al=Math.min(1,u/0.2,(1.8-u)/0.25);pill(q.label,P.s.label?96:0,x.globalAlpha*al,BP.LINE);});
       if(o.steps&&P.s.cap){var uc=t-P.at-0.3;if(uc>=0&&uc<=2.2){var alc=Math.min(1,uc/0.2,(2.2-uc)/0.25);pill(P.s.cap,P.s.label?96:0,x.globalAlpha*alc,BP.LINE);}} /* Dec 15: short text that fits the shot */
       x.globalAlpha=1;});
@@ -6291,7 +6295,7 @@ function aeBuild(clips,plan,o,prog){var TL=aeTimeline(plan.shots,o),W=1080,H=192
           if(vc!==null&&isFinite(vc)){vt=Math.max(vt,Math.min(vc,vt+2)); // never capped behind the picture: a capped clock let the picture run ahead (fast, looping) on slow phones
             var need=Math.floor(Math.min(vt,TL.total)*FPS)-fr+1; // frames to draw now: more than 2 = the encoder can't keep up → slow the players down (and speed them up again when it can)
             if(need>2&&RATE>0.1){RATE=Math.max(0.1,RATE*Math.max(0.3,Math.min(0.7,1.5/need)));fast=0;rateSet(A);}else if(need<=1&&RATE<1&&++fast>15){fast=0;RATE=Math.min(1,RATE*1.15);rateSet(A);}}
-          else vt+=dt; // a photo, the end card, or a clip that already ended: normal time
+          else if(!A.some(function(i){if(isPic(i))return false;var vw=V[i%2];return !vw.ended&&(vw.readyState<2||vw.seeking);}))vt+=dt; // a photo, the end card, or a clip that already ended: normal time. Dec 18 (Yossi, iPhone): a video that has no picture yet holds the clock – before, empty blue frames went into the post at every cut
           if(vt>vt0)moved=now;}
         if(document.hidden)moved=now; // the phone pauses videos while you're in another app: wait, and go on when you come back (not an error)
         if(now-moved>40000){rej(new Error('STUCK '+A.join(',')));return;}

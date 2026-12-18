@@ -6574,7 +6574,7 @@ function aePmUp(pid,c,onp,chk){var f=c.file,CH=4*1024*1024;
 /* the Post maker task's start link + key (Yossi pastes them once, like the Estimate makers) – kept only on the server, never shown again */
 function pmSetupSheet(){if(S.me!=='Yossi'){toast(T('Only Yossi can set this up'));return;}
   var u=el('input',{class:'in',placeholder:T('Start link (https://…)'),autocomplete:'off'}),k=el('input',{class:'in',type:'password',placeholder:T('Key'),autocomplete:'off',style:'margin-top:8px'}),b;
-  openSheet([aeHead(T('Post maker setup')),el('div',{class:'muted',style:'margin-bottom:10px',text:T('On claude.ai open the scheduled task "SAM Works – Post maker", make its API key, and paste the start link and the key here.')}),u,k,
+  openSheet([aeHead(T('Post maker setup')),el('div',{class:'muted',style:'margin-bottom:10px',text:T('On claude.ai open the scheduled task "SAM Works – Post builder", make its API key, and paste the start link and the key here.')}),u,k,
     b=el('button',{class:'primary',style:'width:100%;margin-top:14px',onclick:function(){var url=u.value.trim(),tok=k.value.trim();if(!/^https:\/\//.test(url)||tok.length<10){toast(T('Paste the start link and the key'));return;}b.disabled=true;
       call('estRtSave',{slot:'pm',url:url,token:tok}).then(function(){k.value='';toast('✓ '+T('Post maker is set up'));closeSheet();},function(e){b.disabled=false;toast('❗ '+errText(e));});}},T('Save'))]);}
 function aePmBuild(clips,plan,o,prog,sub){var alive=o.alive||function(){return true;};function chk(){if(!alive())throw new Error('stop');}

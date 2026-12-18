@@ -6753,12 +6753,12 @@ ES_SET({
 "Make it now sends your clips to Claude, and the video is built on a real computer – picture by picture, no blue screens, no jumping, the same on iPhone and Samsung. It takes a few minutes – keep the app open. If Claude can't, the phone builds it like before.":"Hacer ahora envía tus clips a Claude, y el video se hace en una computadora de verdad – imagen por imagen, sin pantallas azules, sin saltos, igual en iPhone y Samsung. Tarda unos minutos – deja la app abierta. Si Claude no puede, el teléfono lo hace como antes.",
 "Claude could not build it – making it on the phone":"Claude no pudo hacerlo – se hace en el teléfono",
 "Post maker: one-time setup (Yossi)":"Hacedor de publicaciones: configuración única (Yossi)",
-"Make a post now uses its own Claude task, \"SAM Works – Post maker\". Paste its start link and key here once – like the Estimate makers. Until then the phone builds posts like before.":"Hacer una publicación ahora usa su propia tarea de Claude, \"SAM Works – Post maker\". Pega aquí su enlace de inicio y su clave una vez – como los Estimate makers. Hasta entonces el teléfono hace las publicaciones como antes.",
+"Make a post now uses its own Claude task, \"SAM Works – Post builder\". Paste its start link and key here once – like the Estimate makers. Until then the phone builds posts like before.":"Hacer una publicación ahora usa su propia tarea de Claude, \"SAM Works – Post builder\". Pega aquí su enlace de inicio y su clave una vez – como los Estimate makers. Hasta entonces el teléfono hace las publicaciones como antes.",
 "Only Yossi can set this up":"Solo Yossi puede configurar esto",
 "Start link (https://…)":"Enlace de inicio (https://…)",
 "Key":"Clave",
 "Post maker setup":"Configurar el hacedor de publicaciones",
-"On claude.ai open the scheduled task \"SAM Works – Post maker\", make its API key, and paste the start link and the key here.":"En claude.ai abre la tarea programada \"SAM Works – Post maker\", crea su clave API y pega aquí el enlace de inicio y la clave.",
+"On claude.ai open the scheduled task \"SAM Works – Post builder\", make its API key, and paste the start link and the key here.":"En claude.ai abre la tarea programada \"SAM Works – Post builder\", crea su clave API y pega aquí el enlace de inicio y la clave.",
 "Paste the start link and the key":"Pega el enlace de inicio y la clave",
 "Post maker is set up":"El hacedor de publicaciones está listo"
 });

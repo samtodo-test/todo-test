@@ -6684,6 +6684,8 @@ ES_SET({
 "Editing an estimate no longer says someone else changed it when only a new PDF or photos were added, or when it was your own earlier change.":"Editar un presupuesto ya no dice que otra persona lo cambió cuando solo se agregó un PDF nuevo o fotos, o cuando fue tu propio cambio.",
 "The app opens faster":"La app abre más rápido",
 "The server keeps a ready copy of the schedule, crews, jobs and snow lists, so opening the app and job pages is about 2 seconds faster.":"El servidor guarda una copia lista del horario, las cuadrillas, los trabajos y las listas de nieve, así que abrir la app y las páginas de trabajo es unos 2 segundos más rápido.",
+"Late invoices count right":"Las facturas atrasadas se cuentan bien",
+"A payment made for a certain invoice now pays that invoice – not an older one on the same job. Before, one paid invoice could make two look unpaid.":"Un pago hecho para una factura ahora paga esa factura – no una más vieja del mismo trabajo. Antes, una factura pagada podía hacer que dos parecieran sin pagar.",
 "Make a post builds faster":"Hacer una publicación es más rápido",
 "On iPhone the video took 20 minutes because Safari did not load the clips' pictures. Now each clip is woken up first, so the video is built in a short time, still picture by picture. It can never get stuck: if something takes too long it stops with a message and tells the office.":"En iPhone el video tardaba 20 minutos porque Safari no cargaba las imágenes de los clips. Ahora cada clip se despierta primero, así que el video se hace en poco tiempo, igual imagen por imagen. Nunca se queda trabado: si algo tarda demasiado, para con un mensaje y avisa a la oficina.",
 "Make a post: smooth, steady video":"Hacer una publicación: video suave y estable",

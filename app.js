@@ -10672,7 +10672,11 @@ function moneyCalc(job){var L=(MONEY||[]).filter(function(r){return mKey(r)===jo
     else if(r.side==='cost')o.cost+=a;});
   o.total=Math.max(o.contract+o.chg-o.credit,o.billed);o.owes=Math.max(0,o.billed-o.paid);o.toBill=Math.max(0,o.total-Math.max(o.billed,o.paid));o.unbilled=Math.max(0,o.total-o.billed); /* Dec 15 (Yossi): the customer owes only what was invoiced – the rest is 'left to bill' when the job is done */
   // invoices past due and not covered by payments (oldest first)
-  var left=o.paid;L.filter(function(r){return r.side==='cust'&&r.kind==='invoice';}).sort(function(a,b){return a.date<b.date?-1:1;}).forEach(function(r){var a=mNum(r.amount),cov=Math.min(a,left);left-=cov;o.inv[r.id]=a-cov;if(a-cov>0.005&&r.due&&r.due<today())o.over.push({r:r,open:a-cov});});
+  /* Dec 18 (Yossi: "4 unpaid, I have 3"): a payment made for a certain invoice ("Invoice #1006") pays THAT invoice first; only money not tied to an invoice goes to the oldest one. Before, a $150 payment for #1006 was put on the older #1004, so both looked unpaid. */
+  var IV=L.filter(function(r){return r.side==='cust'&&r.kind==='invoice';}).sort(function(a,b){return a.date<b.date?-1:1;}),opn={},left=0;IV.forEach(function(r){opn[r.id]=mNum(r.amount);});
+  L.filter(function(r){return r.side==='cust'&&r.kind==='payment';}).forEach(function(p){var a=mNum(p.amount),m=String(p.ref||p.note||'').match(/Invoice\s*#\s*(\d+)/i),tg=m?IV.filter(function(r){return String(r.ref)===m[1];})[0]:null;if(!tg&&/^pay-/.test(String(p.rid||''))){var pid=String(p.rid).slice(4);tg=IV.filter(function(r){return r.id===pid||String(p.rid).indexOf('pay-inv-'+r.ref+'-')===0;})[0]||null;}
+    if(tg){var c=Math.min(a,opn[tg.id]);opn[tg.id]-=c;a-=c;}left+=a;});
+  IV.forEach(function(r){var cov=Math.min(opn[r.id],left);left-=cov;opn[r.id]-=cov;var op=opn[r.id];o.inv[r.id]=op;if(op>0.005&&r.due&&r.due<today())o.over.push({r:r,open:op});});
   Object.keys(o.subs).forEach(function(k){var g=o.subs[k];g.total=g.quote+g.chg-g.credit;g.owes=Math.max(0,g.total-g.paid);g.dep=g.pct!==''?Math.round(g.total*(+g.pct)/100*100)/100:0;o.subQuote+=g.total;o.subPaid+=g.paid;});
   o.subOwes=Math.max(0,o.subQuote-o.subPaid);o.profit=o.total-o.subQuote-o.cost;o.cash=o.paid-o.subPaid-o.cost;return o;}
 function moneyJobs(){var ids={};(MONEY||[]).forEach(function(r){if(r.status!=='void')ids[mKey(r)]=1;});return Object.keys(ids);} /* Dec 17 r8 */

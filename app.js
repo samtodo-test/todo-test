@@ -6557,11 +6557,44 @@ function aeRun(t,state,redo,rebuild){if(!state._auto)state._fixed=0;state._auto=
     var plan=r.keep||whole?{shots:r.shots,beat:r.beat,note:r.note||'',caps:r.caps||r.captions||(state.plan&&state.plan.caps)||null}:aeClean(r,clips,aeLenOf(state),smart,state.cache&&state.cache.sheets&&state.cache.sheets.meas);if(!r.keep&&!whole&&r.captions)plan.caps=r.captions;if(!plan.shots.length)throw new Error('no shots');state.plan=plan;state.planKey=aeKey(state);
     if(r.title&&!state.titleSet)state.title=String(r.title).toUpperCase().slice(0,60);if(!state.title)state.title=bpStartTitle(t).toUpperCase();at(3,0);
     var full=aeTimeline(plan.shots,{logo:state.logo,smart:smart}).total;plan.shots=aeFit(plan.shots,{logo:state.logo,smart:smart},aeMaxLen(aeLenOf(state)));state.cut=whole&&full>aeTimeline(plan.shots,{logo:state.logo,smart:smart}).total+0.5;
-    return aeBuild(clips,plan,{logo:state.logo,frame:state.frame,title:state.title,sound:state.sound!==false,alive:alive,stab:smart,smart:smart,steps:smart&&state.steps!==false},function(p){if(alive())at(3,p);});})
+    var bo={logo:state.logo,frame:state.frame,title:state.title,sound:state.sound!==false,alive:alive,stab:smart,smart:smart,steps:smart&&state.steps!==false},bp=function(p){if(alive())at(3,p);};
+    /* Dec 18 (Yossi): the video is built by a Claude task on a real computer (no more blue or jumpy frames on iPhone); the phone builds it only if Claude can't */
+    return aePmBuild(clips,plan,bo,bp,sub).catch(function(e){if(String(e&&e.message)==='stop'||!alive())throw e;toast('⚠️ '+T('Claude could not build it – making it on the phone')+' ('+String(e&&e.message||e).slice(0,60)+')');return aeBuild(clips,plan,bo,bp);});})
   .then(function(res){chk();at(4,0);state.res=res;return aeCheck(res).then(function(info){chk();var bad=[];if(info.w!==1080||info.h!==1920)bad.push(info.w+'×'+info.h);if(res.profile&&res.profile!==77)bad.push('profile '+res.profile);
       return call('bpAiCut',{mode:'check',img:(info.img||'').split(',')[1]||'',dur:info.dur,len:aeLenOf(state),brief:state.plan&&state.plan.brief||null,opts:{about:String(state.about||'').trim().slice(0,600)},plan:(state.plan&&state.plan.shots||[]).map(function(s){return (s.what||('clip '+s.clip))+' '+aeDur(s).toFixed(1)+'s'+(s.tour?' (walk-through)':'');}).join('; ')}).then(function(c){return {info:info,bad:bad,ai:c||{}};},function(){return {info:info,bad:bad,ai:{}};});});})
   .then(function(chk2){chk();var fx=chk2&&chk2.ai&&String(chk2.ai.redo||'').trim();if(fx&&!state._fixed&&!whole&&smart){state._fixed=1;state._auto=1;toast('🔧 '+T('Making it better')+': '+String(chk2.ai.note||fx).slice(0,90));setTimeout(function(){if(alive())aeRun(t,state,fx.slice(0,200));},300);return;} /* Dec 15 (Yossi): the app watches its own video and fixes it once on its own */aeWake(false);aeDone(t,state,chk2);}) // only when its own progress screen is still the one on screen
   .catch(function(e){if(String(e&&e.message)==='stop'||!alive()){if(my===AE_RUN)aeWake(false);return;}fail(e);});}
+/* Dec 18 (Yossi): "make the post the same way as the estimate" – Post maker by Claude. Phone clips are uploaded (job-chat clips are already on the server),
+   the shot plan + style go to a Claude task that builds the MP4 with this same drawing code in Chrome on a real computer; the phone downloads it. */
+function aePmB64(blob){return new Promise(function(ok,no){var r=new FileReader();r.onload=function(){ok(String(r.result).split(',')[1]||'');};r.onerror=function(){no(new Error('READ'));};r.readAsDataURL(blob);});}
+function aePmUp(pid,c,onp,chk){var f=c.file,CH=4*1024*1024;
+  return call('pmVidStart',{pid:pid,size:f.size,mime:f.type||(c.pic?'image/jpeg':'video/mp4'),dur:Math.round(c.dur||0)}).then(function(s){var off=0;
+    function nx(){chk();if(off>=f.size)throw new Error('UPLOAD_END');var part=f.slice(off,Math.min(f.size,off+CH));return aePmB64(part).then(function(d){return call('videoChunk',{uid:s.uid,offset:off,data:d});}).then(function(r){off+=part.size;onp(off/f.size);if(r&&r.estVid)return s.uid;return nx();});}
+    return nx();});}
+/* the Post maker task's start link + key (Yossi pastes them once, like the Estimate makers) – kept only on the server, never shown again */
+function pmSetupSheet(){if(S.me!=='Yossi'){toast(T('Only Yossi can set this up'));return;}
+  var u=el('input',{class:'in',placeholder:T('Start link (https://…)'),autocomplete:'off'}),k=el('input',{class:'in',type:'password',placeholder:T('Key'),autocomplete:'off',style:'margin-top:8px'}),b;
+  openSheet([aeHead(T('Post maker setup')),el('div',{class:'muted',style:'margin-bottom:10px',text:T('On claude.ai open the scheduled task "SAM Works – Post maker", make its API key, and paste the start link and the key here.')}),u,k,
+    b=el('button',{class:'primary',style:'width:100%;margin-top:14px',onclick:function(){var url=u.value.trim(),tok=k.value.trim();if(!/^https:\/\//.test(url)||tok.length<10){toast(T('Paste the start link and the key'));return;}b.disabled=true;
+      call('estRtSave',{slot:'pm',url:url,token:tok}).then(function(){k.value='';toast('✓ '+T('Post maker is set up'));closeSheet();},function(e){b.disabled=false;toast('❗ '+errText(e));});}},T('Save'))]);}
+function aePmBuild(clips,plan,o,prog,sub){var alive=o.alive||function(){return true;};function chk(){if(!alive())throw new Error('stop');}
+  var pid='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,10),list=[],t0=Date.now(),upBytes=0,upDone=0;
+  clips.forEach(function(c){if(c.file)upBytes+=c.file.size||0;});
+  function pr(x){try{prog(Math.max(0,Math.min(1,x)));}catch(e){}}
+  return clips.reduce(function(p,c){return p.then(function(){chk();if(!c.file){list.push({id:c.id,pic:c.pic?1:0});return;}var sz=c.file.size||0;
+      return aePmUp(pid,c,function(g){pr(0.25*(upDone+g*sz)/(upBytes||1));},chk).then(function(uid){upDone+=sz;list.push({uid:uid,pic:c.pic?1:0});});});},Promise.resolve())
+  .then(function(){chk();pr(0.25);return call('pmGo',{pid:pid,clips:list,plan:plan,opts:{logo:o.logo,frame:o.frame,title:o.title,sound:o.sound,stab:o.stab,smart:o.smart,steps:o.steps},app:/samtodo-test/.test(location.host)?'test':'main'});})
+  .then(function(){var tw=Date.now();
+    function poll(){return new Promise(function(ok){setTimeout(ok,4000);}).then(function(){chk();return call('pmStatus',{pid:pid});}).then(function(s){chk();
+      if(s.st==='done')return s;if(s.st==='err')throw new Error(s.err||'Claude could not build it');
+      if(s.st==='go'&&Date.now()-tw>4*60000)throw new Error('Claude did not start');if(Date.now()-t0>15*60000)throw new Error('Took too long');
+      pr(0.25+0.7*(+s.pc||0)/100);return poll();});}
+    return poll();})
+  .then(function(s){var parts=[],start=0,total=null;
+    function nx(){chk();if(total!==null&&start>=total){pr(1);var blob=new Blob(parts,{type:'video/mp4'});return {blob:blob,profile:77,sound:o.sound!==false,total:aeTimeline(plan.shots,o).total,claude:1,ms:s.ms||0};}
+      return fetch(API+'?ev='+s.tok+'&s='+start).then(function(r){return r.json();}).then(function(j){if(j.error)throw new Error('download '+j.error);var bs=atob(j.data),u=new Uint8Array(bs.length);for(var i=0;i<bs.length;i++)u[i]=bs.charCodeAt(i);if(!u.length)throw new Error('download empty');
+        parts.push(u);start+=u.length;total=+j.total;pr(0.95+0.05*start/(total||1));return nx();});}
+    return nx();});}
 function aeDone(t,state,chk){var res=state.res,plan=state.plan,file=new File([res.blob],vName(),{type:'video/mp4'}),u=URL.createObjectURL(res.blob),whole=state.len===0;
   state.chk=chk;state.resKey=aeFullKey(state); // Back on Ready → the post screen; the video is kept, Make it shows it again if nothing changed
   var order=plan.shots.map(function(s,i){return (i+1)+' '+(s.what||('clip '+s.clip))+(!whole&&i===plan.shots.length-1?' ('+T('held')+' '+aeDur(s).toFixed(0)+'s)':'')+(s.speed>1?' ×'+s.speed:s.speed<1?' · '+T('slowed down'):'')+(s.fx&&s.fx.length?' · '+T('fast parts')+' '+s.fx.map(function(f){return '×'+f.x.toFixed(1).replace(/\.0$/,'');}).join(' '):'')+(s.sl?' · '+T('slow motion'):'');}).join(' · ');

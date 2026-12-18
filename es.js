@@ -6684,6 +6684,8 @@ ES_SET({
 "Editing an estimate no longer says someone else changed it when only a new PDF or photos were added, or when it was your own earlier change.":"Editar un presupuesto ya no dice que otra persona lo cambió cuando solo se agregó un PDF nuevo o fotos, o cuando fue tu propio cambio.",
 "The app opens faster":"La app abre más rápido",
 "The server keeps a ready copy of the schedule, crews, jobs and snow lists, so opening the app and job pages is about 2 seconds faster.":"El servidor guarda una copia lista del horario, las cuadrillas, los trabajos y las listas de nieve, así que abrir la app y las páginas de trabajo es unos 2 segundos más rápido.",
+"Make a post builds faster":"Hacer una publicación es más rápido",
+"The video is built much faster on iPhone, still picture by picture. It can never get stuck: if something takes too long it stops with a message and tells the office.":"El video se hace mucho más rápido en iPhone, igual imagen por imagen. Nunca se queda trabado: si algo tarda demasiado, para con un mensaje y avisa a la oficina.",
 "Make a post: smooth, steady video":"Hacer una publicación: video suave y estable",
 "The video is now built picture by picture – every one of the 30 pictures a second is the right moment, nothing frozen or skipped, even on iPhone. The steadier looks at the whole clip first. It takes a little longer to make, but it comes out smooth.":"El video ahora se hace imagen por imagen – cada una de las 30 imágenes por segundo es el momento correcto, nada congelado ni saltado, también en iPhone. El estabilizador mira todo el clip primero. Tarda un poco más en hacerse, pero sale suave.",
 "Make a post: no more empty blue frames":"Hacer una publicación: ya no hay cuadros azules vacíos",

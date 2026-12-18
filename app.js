@@ -6246,9 +6246,10 @@ function aeBuild(clips,plan,o,prog){var TL=aeTimeline(plan.shots,o),W=1080,H=192
     var n=((SH-2*M)/2)*((SW-2*M)/2),ok=best/n<18&&Math.abs(bx)<R&&Math.abs(by)<R; // a fast turn or a blurry frame: no guessing – let the picture drift back to normal
     if(ok){st.px+=bx;st.py+=by;}else{st.px=st.sx;st.py=st.sy;}
     var kk=st.k||0.12;st.sx+=(st.px-st.sx)*kk;st.sy+=(st.py-st.sy)*kk;}
-  var FO=null,LASTF=null,LASTI=-1;function drawV(c,v,FA,st,Z){var cx=FA.x+FA.w/2,cy=FA.y+FA.h/2,ox=0,oy=0;if(st){var k=FA.w/SW*1.0,ky=FA.h/SH;ox=(st.sx-st.px)*k;oy=(st.sy-st.py)*ky;var mx=FA.w*(Z-1)/2*0.95,my=FA.h*(Z-1)/2*0.95;ox=Math.max(-mx,Math.min(mx,ox));oy=Math.max(-my,Math.min(my,oy));}
+  var FO=null,LASTF=null,LASTI=-1,EXO={},EXK={};function drawV(c,v,FA,st,Z){var cx=FA.x+FA.w/2,cy=FA.y+FA.h/2,ox=0,oy=0;if(st){var k=FA.w/SW*1.0,ky=FA.h/SH;ox=(st.sx-st.px)*k;oy=(st.sy-st.py)*ky;var mx=FA.w*(Z-1)/2*0.95,my=FA.h*(Z-1)/2*0.95;ox=Math.max(-mx,Math.min(mx,ox));oy=Math.max(-my,Math.min(my,oy));}
     c.save();c.beginPath();c.rect(FA.x,FA.y,FA.w,FA.h);c.clip();c.translate(cx+ox,cy+oy);c.scale(Z,Z);c.translate(-cx,-cy);bpCover(c,v,FA.x,FA.y,FA.w,FA.h,FO);c.restore();}
-  function aeDrawV(x,v,FA,P,i){FO=P.s.focus!=null?{x:P.s.focus}:null;if(!o.stab){bpCover(x,v,FA.x,FA.y,FA.w,FA.h,FO);return;}var st=STB[i]||(STB[i]={px:0,py:0,sx:0,sy:0,g:null,t:-1,k:P.s.tour?0.06:0.12});
+  function aeDrawV(x,v,FA,P,i){FO=P.s.focus!=null?{x:P.s.focus}:null;if(!o.stab){bpCover(x,v,FA.x,FA.y,FA.w,FA.h,FO);return;}
+    if(EXO[i]&&EXK[i]!=null){var eo=EXO[i],ek=Math.max(0,Math.min(eo.X.length-1,EXK[i]));drawV(x,v,FA,{sx:eo.S[ek],px:eo.X[ek],sy:eo.SY[ek],py:eo.Y[ek]},P.s.tour?1.08:1.04);return;} /* Dec 18: exact build – the steadier knows the whole clip */var st=STB[i]||(STB[i]={px:0,py:0,sx:0,sy:0,g:null,t:-1,k:P.s.tour?0.06:0.12});
     if(v.currentTime!==st.t){st.t=v.currentTime;try{stabStep(st,v);}catch(e){}}
     var sp=aeSp(P.s,v.currentTime),Z=P.s.tour?1.08:1.04; /* Dec 15: the walk-through zooms in 8% so the steadier has room */
     if(false&&sp>1.7){/* Yossi Dec 12: no blur */if(!BUF){BUF=document.createElement('canvas');BUF.width=W;BUF.height=H;BX=BUF.getContext('2d');}if(!BUF._on){BX.globalAlpha=1;drawV(BX,v,FA,st,Z);BUF._on=i+1;}else{BX.globalAlpha=0.55;drawV(BX,v,FA,st,Z);BX.globalAlpha=1;}
@@ -6275,11 +6276,45 @@ function aeBuild(clips,plan,o,prog){var TL=aeTimeline(plan.shots,o),W=1080,H=192
     var fo=TL.total-AE_FADE;if(t>fo){x.fillStyle='rgba(0,0,0,'+Math.min(1,(t-fo)/AE_FADE)+')';x.fillRect(0,0,W,H);}}
   function baPrep(){return Promise.all(TL.parts.map(function(P){var B=P.s.ba;if(!B||B.bi)return null;var cb=clips[B.b.clip-1],ca=clips[B.a.clip-1];if(!cb||!ca)return null;
       return Promise.all([aeGrab(cb,B.b.at),aeGrab(ca,B.a.at)]).then(function(r){B.bi=r[0];B.ai=r[1];},function(){B.bad=1;});}));}
+  /* ===== Dec 18 (Yossi + ChatGPT): EXACT BUILD – no more live recording. Every one of the 30 pictures a second is picked on purpose:
+     the clip is moved to the exact moment, the app waits until that picture is really there, draws it, and only then encodes it.
+     Nothing is skipped or repeated because the phone is slow – a slow phone only takes longer. The steadier first measures the whole
+     clip (pass 1), smooths the camera path over the whole clip, then draws (pass 2). */
+  var NF=Math.ceil(TL.total*FPS);
+  function exInv(s,u){var lo=s.start,hi=s.end;if(u<=0)return lo;if(u>=aeOut(s,hi))return hi;for(var k2=0;k2<32;k2++){var m=(lo+hi)/2;if(aeOut(s,m)<u)lo=m;else hi=m;}return (lo+hi)/2;}
+  function exRange(i){var P=TL.parts[i];return {a:Math.max(0,Math.ceil(P.at*FPS-1e-6)),b:Math.min(NF-1,Math.ceil((P.at+P.d)*FPS-1e-6)-1)};}
+  function exSrc(i,n){var P=TL.parts[i];return Math.max(P.s.start,Math.min(P.s.end-0.002,exInv(P.s,n/FPS-P.at)+0.009));} /* +0.009 s: aim inside the picture, never on the edge between two pictures (an edge gave the same picture twice, then a skip) */
+  function exLoad(i){var v=V[i%2],c=clips[TL.parts[i].s.clip-1];if(!c)return Promise.reject(new Error('NO_CLIP'));try{v.pause();}catch(e){}if((v._exu===c.url||v.src===c.url)&&v.readyState>=1){v._exu=c.url;return Promise.resolve(v);}v._exu=c.url;v.src=c.url;return aeWait(v,'loadedmetadata',30000).then(function(){try{v.pause();}catch(e){}return v;});}
+  function exSeek(v,t){if(Math.abs(v.currentTime-t)<0.004&&v.readyState>=2&&!v.seeking)return Promise.resolve(true);
+    return new Promise(function(res){var sk=false,fr=!v.requestVideoFrameCallback,done=false,to=setTimeout(function(){fin(false);},4000);
+      function fin(ok){if(done)return;done=true;clearTimeout(to);v.removeEventListener('seeked',onS);res(ok);}
+      function chk(){if(sk&&fr&&v.readyState>=2)fin(true);}
+      function onS(){sk=true;if(!fr)setTimeout(function(){fr=true;chk();},90);if(v.readyState<2){var w=function(){v.removeEventListener('loadeddata',w);chk();};v.addEventListener('loadeddata',w);}chk();}
+      if(!fr){try{v.requestVideoFrameCallback(function(){fr=true;chk();});}catch(e){fr=true;}}
+      v.addEventListener('seeked',onS);try{v.currentTime=t;}catch(e){fin(false);}});}
+  function exAlive(){if(o.alive&&!o.alive())throw new Error('stop');}
+  function exSmooth(A,okA,sig){var n=A.length,out=new Array(n),seg0=0;for(var q=0;q<=n;q++){if(q===n||(q>seg0&&!okA[q])){var w=Math.ceil(sig*2.5);for(var k3=seg0;k3<q;k3++){var sw=0,sv=0;for(var d=-w;d<=w;d++){var j=k3+d;if(j<seg0||j>=q)continue;var g=Math.exp(-d*d/(2*sig*sig));sw+=g;sv+=g*A[j];}out[k3]=sv/sw;}seg0=q;}}return out;}
+  function exStep(st,v){scx.drawImage(v,0,0,SW,SH);var d=scx.getImageData(0,0,SW,SH).data,g=new Uint8Array(SW*SH);for(var k=0;k<g.length;k++)g[k]=(d[k*4]*77+d[k*4+1]*150+d[k*4+2]*29)>>8;
+    var pv=st.g;st.g=g;if(!pv)return true;var R2=5,M=7,best=1e18,bx=0,by=0;
+    for(var dy=-R2;dy<=R2;dy++)for(var dx=-R2;dx<=R2;dx++){var sad=0;for(var y=M;y<SH-M;y+=2){var r0=y*SW,r1=(y+dy)*SW+dx;for(var x2=M;x2<SW-M;x2+=2)sad+=Math.abs(g[r1+x2]-pv[r0+x2]);}if(sad<best){best=sad;bx=dx;by=dy;}}
+    var nn=((SH-2*M)/2)*((SW-2*M)/2),ok=best/nn<18&&Math.abs(bx)<R2&&Math.abs(by)<R2;if(ok){st.px+=bx;st.py+=by;}return ok;} /* a fast turn / blurry frame: the path starts a new piece there (no wrong guess) */
+  function exMeasure(i){if(isPic(i)||!o.stab)return Promise.resolve();var r=exRange(i);if(r.b<r.a)return Promise.resolve();var X=[],Y=[],okA=[],st={px:0,py:0,sx:0,sy:0,g:null};
+    return exLoad(i).then(function(v){var n=r.a;function step(){exAlive();if(n>r.b)return Promise.resolve();return exSeek(v,exSrc(i,n)).then(function(){var ok=true;try{ok=exStep(st,v);}catch(e){ok=false;}
+        X.push(st.px);Y.push(st.py);okA.push(X.length===1?true:ok);n++;if(prog)prog(0.35*(n-0)/NF);return step();});}return step();})
+      .then(function(){var sig=TL.parts[i].s.tour?12:7;EXO[i]={X:X,Y:Y,S:exSmooth(X,okA,sig),SY:exSmooth(Y,okA,sig)};});}
+  function exactRun(){var order=TL.parts.map(function(P,i){return i;});var m=Promise.resolve();
+    order.forEach(function(i){m=m.then(function(){return exMeasure(i).catch(function(e){if(String(e&&e.message)==='stop')throw e;});});});
+    return m.then(function(){var n=0,base=o.stab?0.35:0;
+      function waitQ(){return new Promise(function(res){(function w(){if(err||enc.encodeQueueSize<=2)res();else setTimeout(w,8);})();});}
+      function one(){exAlive();if(err)throw err;if(n>=NF)return Promise.resolve();var t=n/FPS,act=[];TL.parts.forEach(function(P,i){if(t>=P.at&&t<P.at+P.d&&!isPic(i))act.push(i);});
+        return act.reduce(function(p,i){return p.then(function(){return exLoad(i).then(function(v){var r=exRange(i);EXK[i]=n-r.a;return exSeek(v,exSrc(i,n));});});},Promise.resolve()).then(function(){
+          draw(t);var f=new VideoFrame(cv,{timestamp:Math.round(n*1e6/FPS),duration:Math.round(1e6/FPS)});enc.encode(f,{keyFrame:n%60===0});f.close();n++;if(prog)prog(base+(1-base)*n/NF);return waitQ();}).then(one);}
+      return one();}).then(function(){aeBuild.lastK=K;});}
   return Promise.all([codecOk(),o.logo||o.frame?bpReady():Promise.resolve(null),baPrep()]).then(function(r){var codec=r[0];logo=r[1];if(!codec)throw new Error('NO_H264');
     muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:W,height:H,frameRate:FPS},audio:{codec:'aac',numberOfChannels:1,sampleRate:44100},fastStart:'in-memory',firstTimestampBehavior:'offset'});
     enc=new VideoEncoder({output:function(ch,meta){if(meta&&meta.decoderConfig&&!cfgOut)cfgOut=meta.decoderConfig;muxer.addVideoChunk(ch,meta);},error:function(e){err=e;}});
     enc.configure({codec:codec,width:W,height:H,bitrate:BR,framerate:FPS,avc:{format:'avc'},latencyMode:'quality'});
-    return prep(0);}).then(function(){return new Promise(function(res,rej){var vt=0,last=performance.now(),fr=0,cur=-1,moved=performance.now(),lagN=0;
+    return prep(0);}).then(function(){if(o.exact!==false&&typeof HTMLVideoElement!=='undefined')return exactRun();return new Promise(function(res,rej){var vt=0,last=performance.now(),fr=0,cur=-1,moved=performance.now(),lagN=0;
       function rateSet(A){A.forEach(function(i){if(isPic(i))return;var v=V[i%2];try{v.playbackRate=aePR(aeSp(TL.parts[i].s,v.currentTime));}catch(e){}});}
       function rampSet(A){A.forEach(function(i){if(isPic(i))return;var s=TL.parts[i].s;if(s.speed!==1||!aeSegs(s).length)return;var v=V[i%2],w=aePR(aeSp(s,v.currentTime));if(Math.abs(v.playbackRate-w)/w>0.02)try{v.playbackRate=w;}catch(e){}});} // Smart speed: follow the ramp
       function act(t){var a=[];TL.parts.forEach(function(P,i){if(t>=P.at&&t<P.at+P.d)a.push(i);});return a;}

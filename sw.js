@@ -1,11 +1,14 @@
 var SCOPE=self.registration.scope,SP=new URL(SCOPE).pathname; // e.g. https://…github.io/todo-test/ and /todo-test/ (review #180)
 // No signal the very first time and nothing saved yet: a small page that says so, instead of a blank screen (review #176)
-function offlinePage(){return new Response('<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SAM Works</title></head>'+
+function offlinePage(){ /* universal: name and phone from the company's public brand that company.js saved (Cache 'co-public'); none saved → neutral page */
+  function esc(v){return String(v||'').replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';';});}
+  return caches.open('co-public').then(function(c){return c.match('./__co_public.json');}).then(function(r){return r?r.json():{};}).catch(function(){return {};}).then(function(co){var nm=esc(co.appName||'App'),ph=String(co.phone||''),dg=ph.replace(/\D/g,'');
+  return new Response('<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+nm+'</title></head>'+
   '<body style="margin:0;font-family:system-ui,sans-serif;background:#e6f6f1;color:#0b2f29;display:flex;min-height:100vh;align-items:center;justify-content:center"><div style="max-width:360px;padding:28px;text-align:center">'+
-  '<h1 style="font-size:24px;margin:0 0 10px">SAM Works</h1><p style="font-size:18px;font-weight:700;margin:0 0 6px">No internet connection</p><p style="margin:0 0 14px">The app needs internet the first time it opens. Turn on Wi-Fi or data and tap Try again.</p>'+
+  '<h1 style="font-size:24px;margin:0 0 10px">'+nm+'</h1><p style="font-size:18px;font-weight:700;margin:0 0 6px">No internet connection</p><p style="margin:0 0 14px">The app needs internet the first time it opens. Turn on Wi-Fi or data and tap Try again.</p>'+
   '<p style="font-size:18px;font-weight:700;margin:0 0 6px">Sin conexión a internet</p><p style="margin:0 0 18px">La app necesita internet la primera vez que se abre. Activa el Wi-Fi o los datos y toca Intentar otra vez.</p>'+
   '<button onclick="location.reload()" style="font:inherit;font-weight:800;font-size:17px;padding:14px 22px;border:0;border-radius:14px;background:#1b8f7b;color:#fff;width:100%">Try again · Intentar otra vez</button>'+
-  '<p style="margin:18px 0 0"><a href="tel:+18457876803" style="color:#0e6b5c;font-weight:700">Call the office · Llamar a la oficina<br>(845) 787-6803</a></p></div></body></html>',{headers:{'content-type':'text/html; charset=utf-8'}});}
+  (dg.length>=10&&dg.length<=15?'<p style="margin:18px 0 0"><a href="tel:+'+(dg.length===10?'1'+dg:dg)+'" style="color:#0e6b5c;font-weight:700">Call the office · Llamar a la oficina<br>'+esc(ph)+'</a></p>':'')+'</div></body></html>',{headers:{'content-type':'text/html; charset=utf-8'}});});}
 // Phone ↔ app (Yossi, Dec 6): a notification swiped away (or tapped) on the phone also closes its card in the app.
 /* ChatGPT idea 805: two notifications closed at the same moment are saved one after the other, so neither is lost */
 var NCQ=Promise.resolve();function ncSave(n){NCQ=NCQ.then(function(){return ncSave0(n);},function(){return ncSave0(n);});return NCQ;}

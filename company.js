@@ -116,6 +116,7 @@
       var data = !r.invalid && r.payload && r.payload.ok === true && clean(r.payload.data);
       if (!data) return rejected();
       storageSet({endpoint:url,savedAt:Date.now(),data:data});
+      try { if (global.caches) global.caches.open('co-public').then(function (c) { return c.put('./__co_public.json', new Response(JSON.stringify({appName:data.appName, phone:data.phone}), {headers:{'content-type':'application/json'}})); }).catch(function () {}); } catch (_) {}
       return publish(data,'network');
     } catch (_) { return offline(); }
     finally { global.clearTimeout(timeout); }
@@ -180,6 +181,8 @@
       ['secondary','accent','background','text'].forEach(function (k) {
         if (c[k]) style.setProperty('--co-'+k,c[k]); else style.removeProperty('--co-'+k);
       });
+      // The app's name for CSS text (e.g. the tab-bar title): a quoted CSS string.
+      if (state.ready && t('appName')) style.setProperty('--co-app-name', JSON.stringify(t('appName'))); else style.removeProperty('--co-app-name');
       // App must keep all private views hidden until auth succeeds independently.
       doc.documentElement.setAttribute('data-company-ready',String(state.ready));
     }

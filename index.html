@@ -305,7 +305,7 @@ main.hasfab{padding-bottom:90px}
 @media (min-width:900px) and (min-height:500px){
   html,body{background:#EEF5F2}
   .btabs{top:0;bottom:0;right:auto;width:228px;flex-direction:column;justify-content:flex-start;gap:4px;padding:92px 14px 20px;border-top:0;border-right:1px solid #DCEBE6;box-shadow:none;background:#fff}
-  .btabs::before{content:'SAM Works';position:absolute;top:30px;left:26px;font-weight:900;font-size:22px;color:#0E4F45;letter-spacing:.2px}
+  .btabs::before{content:var(--co-app-name,'');position:absolute;top:30px;left:26px;font-weight:900;font-size:22px;color:#0E4F45;letter-spacing:.2px}
   .btab{flex:none;flex-direction:row;justify-content:flex-start;gap:14px;padding:11px 14px;font-size:15.5px;border-radius:14px;cursor:pointer}
   .btab:hover{background:#F1F8F5}.btab .bti{padding:4px 8px}
   #app{margin-left:228px;padding-bottom:40px;min-height:100vh}
@@ -482,4 +482,6 @@ function samLoad(u,cb){var s=document.createElement('script');s.src=u;s.onload=f
 function samFail(){var a=document.getElementById('app');if(a)a.innerHTML='<div style="max-width:360px;margin:0 auto;padding:40px 24px;text-align:center;font-family:system-ui,sans-serif;color:#0b2f29"><h1 style="font-size:24px;margin:0 0 10px">SAM Works</h1><p style="font-size:18px;font-weight:700;margin:0 0 6px">The app could not open</p><p style="margin:0 0 14px">Check that Wi-Fi or data is on, then tap Try again.</p><p style="font-size:18px;font-weight:700;margin:0 0 6px">La app no se pudo abrir</p><p style="margin:0 0 18px">Revisa que el Wi-Fi o los datos estén activados y toca Intentar otra vez.</p><button onclick="location.reload()" style="font:inherit;font-weight:800;font-size:17px;padding:14px 22px;border:0;border-radius:14px;background:#1b8f7b;color:#fff;width:100%">Try again · Intentar otra vez</button></div>';}
 (function(){var l=null;try{l=localStorage.getItem('sam_lang');}catch(e){}if(!l)l=(navigator.language||'').toLowerCase().indexOf('es')===0?'es':'en';if(l==='es')document.write('<script src="'+ES_URL+'"><\/script>');})(); /* Spanish phones: the words are there before the first screen (no English flash) */
 </script>
+<script src="install.js"></script>
+<script src="company.js"></script>
 <script src="app.js?v=27154ca9a0" onerror="samFail()"></script></body></html>

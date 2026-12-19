@@ -9,7 +9,7 @@ function offlinePage(){ /* universal: name and phone from the company's public b
   '<p style="font-size:18px;font-weight:700;margin:0 0 6px">Sin conexión a internet</p><p style="margin:0 0 18px">La app necesita internet la primera vez que se abre. Activa el Wi-Fi o los datos y toca Intentar otra vez.</p>'+
   '<button onclick="location.reload()" style="font:inherit;font-weight:800;font-size:17px;padding:14px 22px;border:0;border-radius:14px;background:#1b8f7b;color:#fff;width:100%">Try again · Intentar otra vez</button>'+
   (dg.length>=10&&dg.length<=15?'<p style="margin:18px 0 0"><a href="tel:+'+(dg.length===10?'1'+dg:dg)+'" style="color:#0e6b5c;font-weight:700">Call the office · Llamar a la oficina<br>'+esc(ph)+'</a></p>':'')+'</div></body></html>',{headers:{'content-type':'text/html; charset=utf-8'}});});}
-// Phone ↔ app (Yossi, Dec 6): a notification swiped away (or tapped) on the phone also closes its card in the app.
+// Phone ↔ app (the owner, Dec 6): a notification swiped away (or tapped) on the phone also closes its card in the app.
 /* ChatGPT idea 805: two notifications closed at the same moment are saved one after the other, so neither is lost */
 var NCQ=Promise.resolve();function ncSave(n){NCQ=NCQ.then(function(){return ncSave0(n);},function(){return ncSave0(n);});return NCQ;}
 function ncSave0(n){var d=n.data||{},f=d.FCM_MSG||{},nt=f.notification||{},rec={t:n.title||nt.title||'',tag:n.tag||'',at:Date.now()};
@@ -29,7 +29,7 @@ self.addEventListener('notificationclick',function(e){
     return self.clients.openWindow(url);
   }));
 });
-/* Dec 17 Yossi (Q17): a silent 'close' push – the person saw it on another phone: close the same notifications here and show nothing.
+/* Dec 17 the owner (Q17): a silent 'close' push – the person saw it on another phone: close the same notifications here and show nothing.
    Registered before Firebase, so Firebase never handles it (data-only: {kind:'close', close:'[{tag,go}]'}). */
 function swGoOf(n){var d=n.data||{},f=d.FCM_MSG||{};return String(d.go||(f.data&&f.data.go)||'');}
 function swTagHit(tg,go){var p=String(go).split(':'),k=p[0],id=p.slice(1).join(':');if(!id||!tg)return false;if(k==='chat')return tg==='chat-'+id||tg.indexOf(id+'-')===0;if(k==='task')return tg.indexOf(id+'-')===0||tg.indexOf('rem-'+id+'-')===0;if(k==='est')return tg==='est-'+id||tg==='sign-'+id;return false;}
@@ -53,7 +53,7 @@ self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(cache
 self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return /^sam-test-v/.test(k)&&k!==CACHE;}).map(function(k){return caches.delete(k);}));}).catch(function(){}).then(function(){return self.clients.claim();}));}); // old saved copies are removed when the cache name changes (the shared-PDF cache stays)
 // Keep the app on the phone so it opens right away: try the network, but if it is slow (bad signal) show the saved copy after 2 seconds.
 // The network answer still updates the saved copy, and the app reloads itself when a new version is out.
-var CACHE='sam-test-v5'; /* Dec 17 speed: the app is in parts now */ /* Dec 17 Yossi: bumped */ /* Dec 17 bug fix: bumped */ /* Dec 17 notifications: bumped with the notification change */
+var CACHE='sam-test-v5'; /* Dec 17 speed: the app is in parts now */ /* Dec 17 the owner: bumped */ /* Dec 17 bug fix: bumped */ /* Dec 17 notifications: bumped with the notification change */
 self.addEventListener('fetch',function(e){
   var r=e.request;if(r.method!=='GET')return;var u=new URL(r.url);
   if(u.origin!==self.location.origin||u.pathname.indexOf(SP)!==0||/version\.json/.test(u.pathname))return;

@@ -205,3 +205,39 @@
   global.coFill = coFill;
   global.applyBranding = applyBranding;
 }(typeof window !== 'undefined' ? window : globalThis));
+
+/* Universal display names (L20). The app's texts, Spanish words (es.js) and What's new cards were written with the first
+   company's names and keep them as their lookup keys. An installation lists its own names in install.js, e.g.
+   names: { "Yossi": "Dana", "SAM Works": "Crewboard" }. T() passes every shown text through coName. No list = texts unchanged. */
+(function (global) {
+  'use strict';
+  var M = null, RX = null, C = Object.create(null), N = 0;
+  function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function init() {
+    if (M !== null) return; M = Object.create(null);
+    var n = (global.SAMW_INSTALL || {}).names;
+    if (n && typeof n === 'object' && !Array.isArray(n)) Object.keys(n).forEach(function (k) {
+      if (typeof n[k] === 'string' && k.length >= 2 && k.length <= 60 && n[k] !== k) M[k] = n[k].slice(0, 60);
+    });
+    var ks = Object.keys(M).sort(function (a, b) { return b.length - a.length; });
+    RX = ks.length ? new RegExp('(^|[^A-Za-z0-9_])(' + ks.map(esc).join('|') + ')(?![A-Za-z0-9_])', 'g') : null;
+  }
+  global.coName = function (s) {
+    init(); if (!RX || typeof s !== 'string' || !s) return s;
+    if (s in C) return C[s];
+    var r = s.replace(RX, function (a, p, k) { return p + M[k]; });
+    if (N < 5000) { C[s] = r; N++; }
+    return r;
+  };
+})(typeof window !== 'undefined' ? window : this);
+
+/* Universal page title: install.js title (e.g. "Crewboard TEST"), else the saved public app name; the page itself only says "App". */
+(function (global) {
+  try {
+    var d = global.document; if (!d) return;
+    var t = (global.SAMW_INSTALL || {}).title;
+    if (typeof t !== 'string' || !t) { try { var c = JSON.parse(global.localStorage.getItem('co_v1') || 'null'), srv = (global.SAMW_INSTALL || {}).server; t = c && c.endpoint === srv && c.data && c.data.appName; } catch (e) {} /* only this installation's saved name */ }
+    if (typeof t !== 'string' || !t) return; t = t.replace(/[<>"\n]/g, '').slice(0, 40);
+    d.title = t; var m = d.querySelector('meta[name="apple-mobile-web-app-title"]'); if (m) m.setAttribute('content', t);
+  } catch (e) {}
+})(typeof window !== 'undefined' ? window : this);

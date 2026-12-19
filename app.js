@@ -16,7 +16,7 @@ var WN_Q=null,WN_SOON=0,WN_FAIL=0;function loadWN(cb){if(WN_OK){if(cb)cb(true);r
 function wnLoadSoon(){if(WN_OK||WN_SOON||Date.now()-WN_FAIL<60000)return;WN_SOON=1;setTimeout(function(){loadWN(function(ok){WN_SOON=0;if(ok&&S.me&&wnLeft().length)try{render();}catch(e){}});},1500);}
 setTimeout(function(){try{if(!ES_OK&&S.me&&isOffice())loadES();}catch(e){}},8000); /* office: the Spanish previews (Tips, worker demos) are ready later, without slowing the start */
 ;
-var EN_FIX={'None (overtime)':'None','activities done':'done'};function T(x){if(LANG!=='es'&&EN_FIX[x])return EN_FIX[x];if(LANG==='es'&&!ES_OK)esLate();return LANG==='es'&&ES[x]!==undefined?ES[x]:x;}
+var EN_FIX={'None (overtime)':'None','activities done':'done'};function T(x){var r;if(LANG!=='es'&&EN_FIX[x])r=EN_FIX[x];else{if(LANG==='es'&&!ES_OK)esLate();r=LANG==='es'&&ES[x]!==undefined?ES[x]:x;}return typeof coName==='function'?coName(r):r;} /* universal: this installation's own names (install.js names; none = unchanged) */
 var ES_LATE=0;function esLate(){if(ES_Q||Date.now()-ES_LATE<60000)return;ES_LATE=Date.now();loadES(function(ok){if(ok)try{render();}catch(e){}});} /* Dec 17 speed: Spanish without its words yet (no signal at the start) – they load and the screen redraws */
 var S={me:null,name:null,role:null,pin:null,pick:null,tab:'Yossi',tasks:[],crew:[],showDone:false,loaded:false,saving:0,err:'',crewDay:null,photos:{}};
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){return null;}}

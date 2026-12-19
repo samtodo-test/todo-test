@@ -3,7 +3,7 @@ var API=(window.SAMW_INSTALL||{}).server||''; /* universal: this copy's server c
 /* Dec 9 audit: unused LOGO (23 KB) removed */
 var VAPID='BFZlSYpjuD6754hDsVE6DIgIivA_d7hNcWYC72RdWUprg_XaZSNaD1sqdS4dS_wuTcu-S9HGIbsZ_8DbB2Q1Y3E';
 var FB_CONFIG={apiKey:"AIzaSyC_2FSwxf4zIPNoT_VGQ5NpgG7-YZ0CiGU",authDomain:"sam-to-do.firebaseapp.com",projectId:"sam-to-do",storageBucket:"sam-to-do.firebasestorage.app",messagingSenderId:"853325320603",appId:"1:853325320603:web:053bfc903ff3ccb4f2513e"};
-var PEOPLE=['Yossi','Rocky','Ashley'];
+var PEOPLE=(function(){var p=(window.SAMW_INSTALL||{}).people;return Array.isArray(p)&&p.length&&p.every(function(k){return typeof k==='string'&&/^[A-Za-z0-9_-]{1,40}$/.test(k);})?p.slice():['Yossi','Rocky','Ashley'];})(); /* universal: office keys from install.js (another company lists its own); without it this copy's keys as before */
 ;
 var LANG=null;
 /* Dec 17 speed (Yossi OK): the app is split in parts so it opens faster on cheap phones.
@@ -18,11 +18,11 @@ setTimeout(function(){try{if(!ES_OK&&S.me&&isOffice())loadES();}catch(e){}},8000
 ;
 var EN_FIX={'None (overtime)':'None','activities done':'done'};var CO_BR=window.CO_BRAND||null;function T(x){if(CO_BR&&typeof x==='string'){var bm=LANG==='es'?CO_BR.es:CO_BR.en;if(bm&&Object.prototype.hasOwnProperty.call(bm,x))return bm[x];}if(LANG!=='es'&&EN_FIX[x])return EN_FIX[x];if(LANG==='es'&&!ES_OK)esLate();return LANG==='es'&&ES[x]!==undefined?ES[x]:x;} /* universal (J1 review): only exact app texts listed in this installation's brand.js get its own names; anything else – people's text, names, addresses – is never changed */
 var ES_LATE=0;function esLate(){if(ES_Q||Date.now()-ES_LATE<60000)return;ES_LATE=Date.now();loadES(function(ok){if(ok)try{render();}catch(e){}});} /* Dec 17 speed: Spanish without its words yet (no signal at the start) – they load and the screen redraws */
-var S={me:null,name:null,role:null,pin:null,pick:null,tab:'Yossi',tasks:[],crew:[],showDone:false,loaded:false,saving:0,err:'',crewDay:null,photos:{}};
+var S={me:null,name:null,role:null,pin:null,pick:null,tab:PEOPLE[0],tasks:[],crew:[],showDone:false,loaded:false,saving:0,err:'',crewDay:null,photos:{}};
 function store(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v);}catch(e){return null;}}
 S.me=store('sam_me');S.pin=store('sam_pin');S.role=store('sam_role')||(PEOPLE.indexOf(S.me)>=0?'office':null);S.name=store('sam_name')||S.me;
 if(!S.me||!S.pin||!S.role){S.me=null;S.pin=null;S.role=null;}
-S.tab=S.role==='office'?S.me:'Yossi';
+S.tab=S.role==='office'?S.me:PEOPLE[0]; /* universal: the owner key is first, as before */
 LANG=store('sam_lang')||((navigator.language||'').toLowerCase().indexOf('es')===0?'es':'en');
 document.documentElement.lang=LANG;
 function isOffice(){return S.role==='office';}

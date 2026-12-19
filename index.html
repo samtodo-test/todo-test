@@ -483,5 +483,5 @@ function samFail(){var a=document.getElementById('app');if(a)a.innerHTML='<div s
 (function(){var l=null;try{l=localStorage.getItem('sam_lang');}catch(e){}if(!l)l=(navigator.language||'').toLowerCase().indexOf('es')===0?'es':'en';if(l==='es')document.write('<script src="'+ES_URL+'"><\/script>');})(); /* Spanish phones: the words are there before the first screen (no English flash) */
 </script>
 <script src="install.js"></script>
-<script src="company.js"></script>
+<script src="company.js"></script><script>if(window.SAMW_INSTALL&&window.SAMW_INSTALL.brand)document.write('<script src="brand.js?v='+encodeURIComponent(String(window.SAMW_INSTALL.brand))+'"><\/script>');</script>
 <script src="app.js?v=27154ca9a0" onerror="samFail()"></script></body></html>

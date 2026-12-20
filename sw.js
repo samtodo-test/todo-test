@@ -37,10 +37,21 @@ self.addEventListener('push',function(e){var p=null;try{p=e.data?e.data.json():n
   e.stopImmediatePropagation();var L=[];try{L=JSON.parse(d.close||'[]')||[];}catch(x){}if(!Array.isArray(L))L=[];
   e.waitUntil(self.registration.getNotifications().then(function(ns){return Promise.all(ns.map(function(n){var g=swGoOf(n),tg=String(n.tag||'');if(L.some(function(x){return x&&((x.tag&&x.tag===tg)||(x.go&&(x.go===g||swTagHit(tg,x.go))));})){n.close();return ncSave(n);}}));}).catch(function(){})
     .then(function(){return self.clients.matchAll({type:'window',includeUncontrolled:true});}).then(function(cl){cl.forEach(function(c){c.postMessage({type:'nclose',close:L});});}).catch(function(){}));});
-importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
-importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
-firebase.initializeApp({apiKey:"AIzaSyC_2FSwxf4zIPNoT_VGQ5NpgG7-YZ0CiGU",authDomain:"sam-to-do.firebaseapp.com",projectId:"sam-to-do",storageBucket:"sam-to-do.firebasestorage.app",messagingSenderId:"853325320603",appId:"1:853325320603:web:053bfc903ff3ccb4f2513e"});
-firebase.messaging();
+/* Push: ONLY this installation's own Firebase project, from its install.js (same folder; public settings, no secrets).
+   No push settings -> no Firebase at all. The shared file never names any company's project. */
+try { importScripts('install.js'); } catch (x) {}
+var SWPUSH = (function () { var i = self.SAMW_INSTALL || {}, p = i.push, f = p && p.firebase;
+  if (!f || typeof f !== 'object') return null;
+  if (!/^[a-z0-9-]{4,40}$/.test(String(f.projectId)) || !/^AIza[A-Za-z0-9_-]{35}$/.test(String(f.apiKey)) || !/^\d{6,20}$/.test(String(f.messagingSenderId)) ||
+    !/^1:\d{6,20}:web:[a-f0-9]{6,40}$/.test(String(f.appId)) || String(f.appId).split(':')[1] !== String(f.messagingSenderId)) return null;
+  if (i.expectedProject && i.expectedProject !== f.projectId) return null;
+  return f; })();
+if (SWPUSH) {
+  importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
+  importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
+  firebase.initializeApp({ apiKey: SWPUSH.apiKey, authDomain: SWPUSH.projectId + '.firebaseapp.com', projectId: SWPUSH.projectId, storageBucket: SWPUSH.projectId + '.firebasestorage.app', messagingSenderId: SWPUSH.messagingSenderId, appId: SWPUSH.appId });
+  firebase.messaging();
+}
 /* Dec 17 speed: the app is in parts (index.html + app.js + es.js + wn.js, each with ?v=<its own version>). A page is saved only together with its app.js and es.js,
    so the saved app always opens with no signal. These files never change under the same ?v=, so the saved copy is used at once. */
 var ASSET_RE=/(?:app|es|wn)\.js\?v=[0-9a-z]+/g;

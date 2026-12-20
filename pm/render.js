@@ -1,4 +1,4 @@
-// SAM Works – Post maker: builds one "Make a post" video on a real computer with the app's own drawing code.
+// Post maker: builds one "Make a post" video on a real computer with the app's own drawing code.
 // Usage: node render.js <server url> <post id> <ticket>
 // It downloads the clips (one-time links), converts them to plain H.264, opens the app in Chrome (no network),
 // runs the app's own builder picture by picture, checks the MP4 and sends it back to the server. Prints OK or ERROR.
@@ -37,7 +37,9 @@ function probe(file) { try { return JSON.parse(sh('ffprobe -v error -print_forma
     const job = LT ? LT : await api('pmtJob', {});
     if (job.done) { console.log('OK already done'); return; }
     await step(3, 'Getting the clips');
-    const repo = job.app === 'test' ? 'samtodo-test/todo-test' : 'Samconstruction/todo';
+    /* the app's repository comes from the server's job (this installation), never from a name in this file */
+    const repo = String(job.repo || process.env.PM_APP_REPO || '');
+    if (!LT && !/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error('app repository not set for this installation (job.repo or PM_APP_REPO)');
     for (const f of ['index.html', 'app.js', 'es.js', 'wn.js']) { if (LT && LT.appDir) { fs.copyFileSync(LT.appDir + '/' + f, W + '/app/' + f); continue; }
       const r = await fetch('https://raw.githubusercontent.com/' + repo + '/main/' + f + '?t=' + Date.now());
       if (!r.ok) { if (f === 'wn.js' || f === 'es.js') { fs.writeFileSync(W + '/app/' + f, ''); continue; } throw new Error('app file ' + f + ' ' + r.status); }
